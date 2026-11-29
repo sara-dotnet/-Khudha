@@ -27,20 +27,89 @@
       return String(n >= 0x06f0 ? n - 0x06f0 : n - 0x0660);
     });
   }
+  // A tolerant Arabic command reader. Each sentence is understood independently:
+  // direction + distance can appear in any order or with natural filler words.
+  // Only unambiguous movements are accepted; this is NOT a general AI interpreter.
+  const directionWords = new Map([
+    ...['يمين', 'اليمين', 'لليمين', 'باليمين', 'بيمين', 'يمينا', 'اليمني', 'اليميني'].map(w => [w, 'يمين']),
+    ...['يسار', 'اليسار', 'لليسار', 'باليسار', 'بيسار', 'يسارا', 'اليسري'].map(w => [w, 'يسار']),
+    ...['فوق', 'الفوق', 'لفوق', 'للفوق', 'فوقا', 'اعلي', 'الاعلي', 'للاعلي', 'لاعلي', 'بالاعلي', 'عليا', 'العليا', 'اصعد', 'اطلع', 'صعود', 'صعودا'].map(w => [w, 'فوق']),
+    ...['تحت', 'التحت', 'لتحت', 'للتحت', 'اسفل', 'الاسفل', 'للاسفل', 'لاسفل', 'بالاسفل', 'سفلي', 'السفلي', 'انزل', 'نزول', 'نزولا'].map(w => [w, 'تحت'])
+  ]);
+  const numberWords = new Map([
+    ...['واحد', 'واحده', 'احد', 'احدي'].map(w => [w, 1]),
+    ...['اثنين', 'اثنان', 'اثنتين', 'اثنتان', 'ثنتين', 'ثنتان', 'اتنين', 'ثنين'].map(w => [w, 2]),
+    ...['ثلاث', 'ثلاثه', 'تلات', 'تلاته'].map(w => [w, 3]),
+    ...['اربع', 'اربعه'].map(w => [w, 4]),
+    ...['خمس', 'خمسه'].map(w => [w, 5]),
+    ...['ست', 'سته'].map(w => [w, 6]),
+    ...['سبع', 'سبعه'].map(w => [w, 7]),
+    ...['ثمان', 'ثمانيه', 'ثماني', 'ثمانيه'].map(w => [w, 8]),
+    ...['تسع', 'تسعه'].map(w => [w, 9]),
+    ...['خطوتين', 'خطوتان', 'خانتين', 'خانتان', 'مربعين', 'مربعان', 'مرتين'].map(w => [w, 2])
+  ]);
+  const singularDistance = new Set(['خطوه', 'خانه', 'مربع', 'مره']);
+  const forbiddenWords = new Set(['لا', 'ليس', 'ليست', 'بدون', 'الا', 'غير', 'او', 'اذا', 'لو']);
+
+  function normalizedArabic(text) {
+    return englishDigits(text.normalize('NFKC'))
+      .replace(/[\u064B-\u065F\u0670\u0640]/gu, '')
+      .replace(/[إأآٱ]/gu, 'ا').replace(/ى/gu, 'ي').replace(/ة/gu, 'ه')
+      .toLowerCase();
+  }
+  function getDirection(word) {
+    return directionWords.get(word) || (word.startsWith('و') ? directionWords.get(word.slice(1)) : null);
+  }
+  function getDistance(word) {
+    if (/^[0-9]+$/u.test(word)) return Number(word);
+    if (numberWords.has(word)) return numberWords.get(word);
+    // Arabic prepositions can attach to a number: «بثلاث خطوات».
+    if ((word.startsWith('ب') || word.startsWith('ل')) && numberWords.has(word.slice(1)))
+      return numberWords.get(word.slice(1));
+    return null;
+  }
+  function parseSentence(sentence, lineNumber) {
+    // Strip optional list numbering: «1. يمين 2» (not «2 يمين»).
+    const cleaned = sentence.replace(/^\s*\(?[0-9]{1,2}[).:\-]\s*/u, '');
+    const words = cleaned.match(/[\p{L}\p{N}]+/gu) || [];
+    const directions = new Set();
+    const distances = new Set();
+    let implicitOneStep = false;
+    if (words.length > 35 || words.some(w => forbiddenWords.has(w)))
+      return { error: `السطر ${lineNumber}: التعليمة ملتبسة. اكتبي اتجاهًا ومسافة واضحين.` };
+    for (const word of words) {
+      const direction = getDirection(word);
+      if (direction) directions.add(direction);
+      const distance = getDistance(word);
+      if (distance !== null) distances.add(distance);
+      if (singularDistance.has(word)) implicitOneStep = true;
+    }
+    if (distances.size === 0 && implicitOneStep) distances.add(1);
+    if (directions.size !== 1 || distances.size !== 1)
+      return { error: `السطر ${lineNumber}: حددي اتجاهًا واحدًا وعدد خطوات واضحًا، مثل «اذهب إلى اليمين خطوتين» أو «فوق ثلاث خطوات».` };
+    const count = [...distances][0];
+    if (!Number.isInteger(count) || count < 1 || count > 9)
+      return { error: `السطر ${lineNumber}: عدد الخطوات يجب أن يكون من 1 إلى 9.` };
+    return { direction: [...directions][0], count, line: lineNumber };
+  }
   function parse(source) {
-    // Keep physical line numbers in sync with the numbered editor, including blank lines.
-    const lines = englishDigits(source).replace(/\r/g, '').split('\n');
+    // Preserve physical line numbers, but allow natural phrasing and mixed patterns.
+    const lines = normalizedArabic(source).replace(/\r/g, '').split('\n');
     if (lines.length > 50) return { error: 'الخوارزمية طويلة جدًا. استخدم 50 سطرًا أو أقل.' };
     const commands = [];
     for (const [i, rawLine] of lines.entries()) {
       const line = rawLine.trim();
-      if (!line || line === 'ابدأ' || line === 'انتهى') continue;
-      const move = line.match(/^(?:تحرك\s+)?(فوق|تحت|يمين|يسار)\s+(\d{1,2})$/u);
-      if (move && Number(move[2]) >= 1 && Number(move[2]) <= 9) {
-        commands.push({ direction: move[1], count: Number(move[2]), line: i + 1 });
-        continue;
+      if (!line || line === 'ابدا' || line === 'انتهي' || line === 'انتهى') continue;
+      // Also allow «يمين 2، ثم فوق 3» without requiring a fixed format.
+      const parts = line.split(/(?:\s+(?:ثم|بعدها|وبعدين|وبعد|و)\s+)|[،,؛;]+/u);
+      for (const part of parts) {
+        if (!part.trim()) continue;
+        const command = parseSentence(part, i + 1);
+        if (command.error) return command;
+        commands.push(command);
+        if (commands.length > 50)
+          return { error: 'الخوارزمية طويلة جدًا. استخدم 50 تعليمة حركة أو أقل.' };
       }
-      return { error: `السطر ${i + 1} غير مفهوم. اكتبي مثلًا: فوق 2 أو يمين 3 (وممكن تحرك فوق 2). أمر واحد في كل سطر، والعدد من 1 إلى 9.` };
     }
     if (!commands.length) return { error: 'اكتب تعليمات حركة أولًا، ثم شغّل الخوارزمية.' };
     return { commands };
