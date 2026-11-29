@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/styles.css?v=python-intro-1">
   <script src="/robot-maze.js?v=robot-arabic-natural-v4" defer></script>
   <script src="/detective-lab.js?v=detective-lab-1" defer></script>
-  <script src="/python-intro.js?v=python-intro-1" defer></script>
+  <script src="/python-intro.js?v=python-real-v5" defer></script>
   <script src="/app.js?v=python-intro-1" defer></script>
 </head>
 <body>
@@ -204,10 +204,10 @@
           </section>
           <section id="python-lab" class="card python-lab" aria-labelledby="python-heading" hidden>
             <div class="card-top python-head"><div><p class="eyebrow">مختبر البرمجة / المهمة CS-03</p><h2 id="python-heading">اكتب أول برنامج لك</h2></div><span class="small-badge">Python للمبتدئين</span></div>
-            <p class="python-intro">عدّل الكود الجاهز في <strong>محرر Python</strong> الموجود أسفل هذه البطاقة. غيّر <code>اسمك هنا</code> إلى اسم تختاره (يمكنك استخدام اسم مستعار)، وشاهد كيف تعرض <code>print</code> الترحيب به.</p>
+            <p class="python-intro">هذا <strong>محرر Python حقيقي داخل المتصفح</strong>. عدّل البرنامج كما تحب، واستخدم <code>print</code> لرؤية النتيجة. لإكمال المهمة، عرّف متغيرًا باسمك أو باسم مستعار واعرض قيمته؛ لا يلزم أن تكتب «مرحبًا».</p>
             <div class="python-steps"><span><b>1</b> عرّف الاسم في <code>name</code></span><span><b>2</b> استخدم <code>print</code></span><span><b>3</b> شغّل وشاهد النتيجة</span></div>
             <div class="python-preview"><div class="python-preview-title"><span class="python-preview-dot"></span><strong>نافذة المخرجات</strong><span class="python-console-label">Output</span></div><pre id="python-output" class="python-output" role="status" aria-live="polite" data-tone="neutral">نافذة المخرجات جاهزة. غيّري الاسم في الكود ثم اضغطي تشغيل.</pre></div>
-            <div class="python-controls"><p>لا تحتاج تثبيت Python. المحاكاة تدعم <code>name = "..."</code> و <code>print("..." + name)</code> فقط؛ ولا تشغّل برامج خارج هذه الأوامر.</p><button id="python-run" class="button secondary" type="button">▶ شغّل البرنامج</button></div>
+            <div class="python-controls"><p>لا تحتاج تثبيت Python. يتم تشغيل الكود داخل متصفحك، لا على الخادم. يلزم اتصال بالإنترنت لتحميل المحرك في المرة الأولى. انتبه: <code>print</code> بحروف صغيرة وليس <code>Print</code>.</p><button id="python-run" class="button secondary" type="button">▶ شغّل البرنامج</button></div>
           </section>
           <section id="submission-card" class="card submission-card"><div class="card-top"><h2>خُض المحاولة</h2><span id="submission-kind" class="muted small">محاولتك كنص</span></div><p id="submission-help" class="muted small">اكتب محاولتك هنا، واستخدم بيانات خيالية.</p><form id="attempt-form" novalidate><label class="sr-only" for="submission">نص محاولتك</label><div id="robot-editor" class="robot-editor"><div id="robot-line-numbers" class="robot-line-numbers" aria-hidden="true"></div><textarea id="submission" aria-describedby="submission-error" maxlength="10000" rows="8" dir="auto" spellcheck="false" placeholder="اكتب محاولتك هنا…" required></textarea></div><p id="submission-error" class="field-error" role="alert" hidden></p><div class="submission-footer"><span id="draft-status" class="muted small">تُحفظ المسودة في هذا المتصفح.</span><button id="review-button" class="button primary" type="submit">راجع محاولتي <span>←</span></button></div></form><div id="saved-status" class="inline-note" hidden></div></section>
           <section id="review-card" class="card review-card" aria-live="polite" hidden><div class="card-top"><h2>مراجعة محاولتك</h2><span id="review-status" class="small-badge"></span></div><p class="muted small">ملاحظات إرشادية وفق معايير المهمة.</p><div id="strengths-section"><h3 class="small-heading">ما أنجزته</h3><ul id="strengths" class="feedback-list positive"></ul></div><div id="improvements-section"><h3 class="small-heading">خطوتك للتحسين</h3><ul id="improvements" class="feedback-list"></ul></div><p id="review-hint" class="review-hint"></p></section>
