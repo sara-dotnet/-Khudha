@@ -204,28 +204,22 @@ public sealed class KhudhaFlow
                 ct, ("@field", field.Id), ("@code", expectedTemplate.Code));
             var template = templates.FirstOrDefault() ?? throw new FlowFault(503, "قوالب المجال غير جاهزة.");
             var prepared = ParseTask(template.Json);
-            var references = await ReferencesAsync(field.Id, ct);
-            var previous = await ReadAsync("""
-                SELECT TOP (1) a.SubmissionText FROM dbo.Attempts a
-                INNER JOIN dbo.Tasks t ON t.Id=a.TaskId
-                WHERE t.SessionId=@session AND t.Status='Completed'
-                  AND a.Status='Reviewed' AND JSON_VALUE(a.ReviewJson,'$.completed')='true'
-                ORDER BY t.SequenceNumber DESC, a.CreatedAtUtc DESC;
-                """, r => r.GetString(0), ct, ("@session", session.Id));
-            TaskContent content;
-            try
+            string? starterCode = null;
+            if (field.Slug == "web-development")
             {
-                content = await _ai.TaskAsync(Stages[session.Stage], references.Notes, prepared,
-                    number, previous.FirstOrDefault() ?? "لا توجد محاولة سابقة.", ct, session.Major, field.Name, field.Slug);
+                // Web tasks extend the accepted code; written tasks start blank.
+                var previous = await ReadAsync("""
+                    SELECT TOP (1) a.SubmissionText FROM dbo.Attempts a
+                    INNER JOIN dbo.Tasks t ON t.Id=a.TaskId
+                    WHERE t.SessionId=@session AND t.Status='Completed'
+                      AND a.Status='Reviewed' AND JSON_VALUE(a.ReviewJson,'$.completed')='true'
+                    ORDER BY t.SequenceNumber DESC, a.CreatedAtUtc DESC;
+                    """, r => r.GetString(0), ct, ("@session", session.Id));
+                starterCode = previous.FirstOrDefault();
             }
-            catch (AiFailure error)
-            {
-                _logger.LogWarning("Task generation unavailable: {Reason}", error.Message);
-                content = prepared with { Source = "template" };
-            }
-            // Only the web tasks extend the previous submission as editable code.
-            // Independent written tasks start with an empty answer.
-            content = content with { StarterCode = field.Slug == "web-development" ? previous.FirstOrDefault() : null };
+            // The task and opening hint are already prepared. Showing them must
+            // not wait for a provider call. Live AI still handles questions and review.
+            var content = prepared with { Source = "prepared", StarterCode = starterCode };
             await ExecuteAsync("""
                 INSERT dbo.Tasks(Id, SessionId, FieldId, TemplateId, SequenceNumber, Difficulty, TaskJson)
                 VALUES(@id,@session,@field,@template,@number,@difficulty,@json);
@@ -261,7 +255,7 @@ public sealed class KhudhaFlow
             {
                 if (existing[0].TaskId != taskId || existing[0].Submission != submission)
                     throw new FlowFault(409, "تغيّر نص المحاولة؛ أرسليها كمحاولة جديدة.");
-                if (existing[0].Status == "Reviewed") return await SnapshotByIdAsync(session.Id, ct);
+                if (existing[0].Status == "Reviewed") return await SnapshotByIdAsync(session.Id, ct, input.RequestId);
             }
             // Idempotent retries above remain valid; new writes require the current active task.
             AssertReviewable(task, tasks.Max(t => t.Number));
@@ -278,20 +272,43 @@ public sealed class KhudhaFlow
             }
 
             ReviewContent review;
-            try
+            var taskContent = ParseTask(task.Json);
+            if (KhudhaRobot.AppliesTo(field.Slug, task.Number, taskContent))
             {
-                var references = await ReferencesAsync(session.FieldId
-                    ?? throw new FlowFault(400, "اختاري مسارك أولاً."), ct);
-                review = await _ai.ReviewAsync(Stages[session.Stage], references.Notes,
-                    ParseTask(task.Json), submission, ct, session.Major, field.Slug);
+                _logger.LogInformation("KHODHA_ROBOT_REVIEW_V3: current parser handling request {RequestId}", input.RequestId);
+                // This task has a precise success condition. Validate the real
+                // commands on the server; keep Gemini for hints and other tasks.
+                review = KhudhaRobot.Review(submission);
             }
-            catch (AiFailure error)
+            else if (KhudhaDetective.AppliesTo(field.Slug, task.Number))
             {
-                _logger.LogWarning("Review unavailable: {Reason}", error.Message);
-                await ExecuteAsync("UPDATE dbo.Attempts SET Status='Failed', UpdatedAtUtc=SYSUTCDATETIME() WHERE Id=@id;",
-                    CancellationToken.None, ("@id", input.RequestId));
-                throw new FlowFault(503, "محاولتك محفوظة، لكن الوكيل تعذر عليه مراجعتها الآن. اضغطي إعادة المراجعة.",
-                    new { attemptId = input.RequestId });
+                // Defensive message inspection is evaluated against the fixed
+                // simulated case, not by a model that might invent evidence.
+                review = KhudhaDetective.Review(submission);
+            }
+            else if (KhudhaPythonIntro.AppliesTo(field.Slug, task.Number))
+            {
+                // Safely check the same restricted Python beginner syntax shown
+                // in the browser. Never execute learner Python on this server.
+                review = KhudhaPythonIntro.Review(submission);
+            }
+            else
+            {
+                try
+                {
+                    var references = await ReferencesAsync(session.FieldId
+                        ?? throw new FlowFault(400, "اختاري مسارك أولاً."), ct);
+                    review = await _ai.ReviewAsync(Stages[session.Stage], references.Notes,
+                        taskContent, submission, ct, session.Major, field.Slug);
+                }
+                catch (AiFailure error)
+                {
+                    _logger.LogWarning("Review unavailable: {Reason}", error.Message);
+                    await ExecuteAsync("UPDATE dbo.Attempts SET Status='Failed', UpdatedAtUtc=SYSUTCDATETIME() WHERE Id=@id;",
+                        CancellationToken.None, ("@id", input.RequestId));
+                    throw new FlowFault(503, "محاولتك محفوظة، لكن الوكيل تعذر عليه مراجعتها الآن. اضغطي إعادة المراجعة.",
+                        new { attemptId = input.RequestId });
+                }
             }
 
             await ExecuteAsync("""
@@ -303,7 +320,8 @@ public sealed class KhudhaFlow
                 COMMIT TRANSACTION;
                 """, ct, ("@review", JsonSerializer.Serialize(review, KhudhaAi.Json)),
                 ("@attempt", input.RequestId), ("@task", taskId), ("@completed", review.Completed));
-            return await SnapshotByIdAsync(session.Id, ct);
+            // The response must return the review belonging to THIS submitted request.
+            return await SnapshotByIdAsync(session.Id, ct, input.RequestId);
         }
         finally { gate.Release(); }
     }
@@ -354,7 +372,7 @@ public sealed class KhudhaFlow
         finally { gate.Release(); }
     }
 
-    private async Task<object> SnapshotByIdAsync(Guid id, CancellationToken ct)
+    private async Task<object> SnapshotByIdAsync(Guid id, CancellationToken ct, Guid? preferredAttemptId = null)
     {
         var sessions = await ReadAsync("""
             SELECT Id,StudentStage,FieldId,JSON_VALUE(DiscoveryAnswersJson,'$.major'),
@@ -378,11 +396,45 @@ public sealed class KhudhaFlow
         var attempts = task is null ? new List<AttemptRow>() : await ReadAsync("""
             SELECT Id,TaskId,SubmissionText,ReviewJson,Status FROM dbo.Attempts
             WHERE TaskId=@task
-            ORDER BY CASE WHEN @completed=1 AND Status='Reviewed'
+            ORDER BY CASE WHEN Id=@preferredAttempt THEN 0 ELSE 1 END,
+                CASE WHEN @completed=1 AND Status='Reviewed'
                 AND JSON_VALUE(ReviewJson,'$.completed')='true' THEN 0 ELSE 1 END,
                 CreatedAtUtc DESC, UpdatedAtUtc DESC, Id DESC;
-            """, MapAttempt, ct, ("@task", task.Id), ("@completed", task.Status == "Completed"));
+            """, MapAttempt, ct, ("@task", task.Id), ("@completed", task.Status == "Completed"),
+            ("@preferredAttempt", preferredAttemptId ?? Guid.Empty));
         var attempt = attempts.FirstOrDefault();
+        // Older robot attempts can contain review JSON from the retired turn-based
+        // command parser. Re-evaluate saved reviewed submissions with the exact
+        // deterministic parser used by the current simulator. This also repairs
+        // previously accepted routes that were incorrectly marked as incomplete.
+        if (attempt is { Status: "Reviewed" } && task is not null && field is not null &&
+            KhudhaRobot.AppliesTo(field.Slug, task.Number, ParseTask(task.Json)))
+        {
+            _logger.LogInformation("KHODHA_ROBOT_REVIEW_V3: refreshing saved review for {AttemptId}", attempt.Id);
+            var currentReview = KhudhaRobot.Review(attempt.Submission);
+            var currentReviewJson = JsonSerializer.Serialize(currentReview, KhudhaAi.Json);
+            if (!string.Equals(attempt.Review, currentReviewJson, StringComparison.Ordinal) ||
+                (currentReview.Completed && task.Status != "Completed"))
+            {
+                await ExecuteAsync("""
+                    UPDATE dbo.Attempts SET ReviewJson=@review, UpdatedAtUtc=SYSUTCDATETIME()
+                    WHERE Id=@attempt AND TaskId=@task AND Status='Reviewed';
+                    IF @completed=1
+                        UPDATE dbo.Tasks SET Status='Completed'
+                        WHERE Id=@task AND Status='Active';
+                    """, ct, ("@review", currentReviewJson), ("@attempt", attempt.Id),
+                    ("@task", task.Id), ("@completed", currentReview.Completed));
+            }
+            attempt = attempt with { Review = currentReviewJson };
+            if (currentReview.Completed && task.Status != "Completed")
+            {
+                task = task with { Status = "Completed" };
+                var position = tasks.FindIndex(t => t.Id == task.Id);
+                if (position >= 0) tasks[position] = task;
+                experienceComplete = routingIssue is null && tasks.Count >= total &&
+                    tasks.All(t => t.Status == "Completed");
+            }
+        }
         var messages = task is null ? new List<MessageRow>() : await MessagesAsync(id, task.Id, ct);
         object? exploration = null;
         if (major is not null)
@@ -414,7 +466,8 @@ public sealed class KhudhaFlow
             inputKind = _catalog.FindExperience(field?.Slug)?.InputKind ?? "text",
             progress = new { completed = tasks.Count(t => t.Status == "Completed"), generated = tasks.Count, total = Math.Max(total, tasks.Count) },
             currentTask = task is null ? null : new
-                { id = task.Id, number = task.Number, status = task.Status, content = ParseTask(task.Json) },
+                { id = task.Id, number = task.Number, status = task.Status,
+                    content = CurrentDisplayTask(field, task) },
             latestAttempt = attempt is null ? null : new
             {
                 id = attempt.Id, taskId = attempt.TaskId, submission = attempt.Submission,
@@ -548,6 +601,22 @@ public sealed class KhudhaFlow
     }
     private static AttemptRow MapAttempt(SqlDataReader r) =>
         new(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4));
+    private TaskContent CurrentDisplayTask(FieldRow? field, TaskRow task)
+    {
+        var saved = ParseTask(task.Json);
+        if (field is null) return saved;
+        var robot = KhudhaRobot.AppliesTo(field.Slug, task.Number, saved);
+        var detective = KhudhaDetective.AppliesTo(field.Slug, task.Number);
+        var python = KhudhaPythonIntro.AppliesTo(field.Slug, task.Number);
+        if (!robot && !detective && !python) return saved;
+        var latest = _catalog.FindExperience(field.Slug)?.Templates
+            .OrderBy(t => t.Difficulty).Skip(task.Number - 1).FirstOrDefault()?.Content;
+        return latest is not null &&
+               (detective || python || KhudhaRobot.AppliesTo(field.Slug, task.Number, latest))
+            ? latest with { Source = saved.Source, StarterCode = saved.StarterCode }
+            : saved;
+    }
+
     private static TaskContent ParseTask(string json) =>
         JsonSerializer.Deserialize<TaskContent>(json, KhudhaAi.Json)
         ?? throw new InvalidOperationException("Invalid saved task");
