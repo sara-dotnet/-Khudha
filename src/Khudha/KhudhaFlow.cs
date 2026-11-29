@@ -67,9 +67,9 @@ public sealed class KhudhaFlow
     public async Task<object> StartAsync(StartInput input, HttpContext h)
     {
         if (input.Stage is not ("graduate" or "university"))
-            throw new FlowFault(400, "اختاري مرحلتك الدراسية أولاً.");
+            throw new FlowFault(400, "يجب اختيار المرحلة الدراسية أولاً.");
         var major = _catalog.FindMajor(input.MajorSlug ?? input.Major)
-            ?? throw new FlowFault(400, "اختاري علوم الحاسب أو إدارة الأعمال من التخصصات المتاحة.");
+            ?? throw new FlowFault(400, "يجب اختيار علوم الحاسب أو إدارة الأعمال من التخصصات المتاحة.");
         await EnsureCatalogAsync(h.RequestAborted);
         // University learners choose their track after the exploration chat.
         int? fieldId = input.Stage == "university" ? null :
@@ -102,11 +102,11 @@ public sealed class KhudhaFlow
             if (session.Stage != "university")
                 throw new FlowFault(400, "التجربة التمهيدية جاهزة لمرحلتك؛ لا تحتاجين اختيار مسار جامعي.");
             var major = _catalog.FindMajor(session.MajorSlug ?? session.Major)
-                ?? throw new FlowFault(400, "ابدئي تجربة بأحد التخصصين المتاحين أولاً.");
+                ?? throw new FlowFault(400, "يجب بدء تجربة بأحد التخصصين المتاحين أولاً.");
             var track = major.Tracks.FirstOrDefault(t => t.Slug == input.TrackSlug)
-                ?? throw new FlowFault(400, "اختاري مساراً تابعاً لتخصصك من الخيارات المعروضة.");
+                ?? throw new FlowFault(400, "يجب اختيار مسار تابع للتخصص من الخيارات المعروضة.");
             if ((await TasksAsync(session.Id, ct)).Count > 0)
-                throw new FlowFault(409, "بدأت المهام بالفعل. لاستكشاف مسار آخر ابدئي تجربة جديدة.");
+                throw new FlowFault(409, "بدأت المهام بالفعل. لاستكشاف مسار آخر، يلزم بدء تجربة جديدة.");
             await EnsureCatalogAsync(ct);
             var field = await FieldBySlugAsync(track.Slug, ct);
             await ExecuteAsync("""
@@ -123,7 +123,7 @@ public sealed class KhudhaFlow
     {
         var question = input.Question?.Trim() ?? "";
         if (question.Length == 0 || question.Length > 1000)
-            throw new FlowFault(400, "اكتبي سؤالك في حد أقصى 1000 حرف.");
+            throw new FlowFault(400, "يجب كتابة سؤال لا يزيد على 1000 حرف.");
         var session = await RequireSessionAsync(h);
         var ct = h.RequestAborted;
         var gate = _locks.GetOrAdd(session.Id, _ => new SemaphoreSlim(1, 1));
@@ -132,7 +132,7 @@ public sealed class KhudhaFlow
         {
             session = await RequireSessionAsync(h);
             var major = _catalog.FindMajor(session.MajorSlug ?? session.Major)
-                ?? throw new FlowFault(400, "ابدئي تجربة بأحد التخصصين للاستفسار عنه.");
+                ?? throw new FlowFault(400, "يجب بدء تجربة بأحد التخصصين للاستفسار عنه.");
             var references = await ExplorationReferencesAsync(major, ct, session.Stage == "university");
             var messages = await ExplorationMessagesAsync(session.Id, ct);
             // A retry after provider failure reuses the pending question.
@@ -178,17 +178,17 @@ public sealed class KhudhaFlow
             session = await RequireSessionAsync(h);
             var tasks = await TasksAsync(session.Id, ct);
             if (!session.FieldId.HasValue)
-                throw new FlowFault(400, "اختاري مساراً أولاً، ثم جهّزي مهمتك الأولى.");
+                throw new FlowFault(400, "يجب اختيار مسار أولاً قبل تجهيز المهمة الأولى.");
             var field = await FieldAsync(session.FieldId.Value, ct);
             if (RoutingIssue(session, field, tasks) is string issue) throw new FlowFault(409, issue);
             if (tasks.Any(t => t.Status == "Active")) return await SnapshotByIdAsync(session.Id, ct);
             var experience = _catalog.FindExperience(field.Slug)
-                ?? throw new FlowFault(400, "ابدئي تجربة بأحد المسارات المجهزة.");
+                ?? throw new FlowFault(400, "يجب بدء تجربة بأحد المسارات المتاحة.");
             if (tasks.Count >= experience.Templates.Length) return await SnapshotByIdAsync(session.Id, ct);
             if (tasks.Count == 0)
             {
                 if (input.LessonSlug != field.Slug)
-                    throw new FlowFault(400, "اطلعي على الدرس والمثال وخطة المهام، ثم اضغطي زر البدء.");
+                    throw new FlowFault(400, "يجب الاطلاع على الدرس والمثال وخطة المهام، ثم الضغط على زر البدء.");
                 await ExecuteAsync("""
                     UPDATE dbo.Sessions SET DiscoveryAnswersJson=
                         JSON_MODIFY(COALESCE(DiscoveryAnswersJson,N'{}'),'$.lessonSlug',@slug)
@@ -234,9 +234,9 @@ public sealed class KhudhaFlow
     public async Task<object> ReviewAsync(Guid taskId, AttemptInput input, HttpContext h)
     {
         var submission = input.Submission?.Trim() ?? "";
-        if (submission.Length == 0) throw new FlowFault(400, "اكتبي محاولتك قبل إرسالها للمراجعة.");
+        if (submission.Length == 0) throw new FlowFault(400, "يجب كتابة المحاولة قبل إرسالها للمراجعة.");
         if (submission.Length > 10000) throw new FlowFault(400, "الحد الأقصى للمحاولة 10000 حرف.");
-        if (input.RequestId == Guid.Empty) throw new FlowFault(400, "أعيدي إرسال المحاولة.");
+        if (input.RequestId == Guid.Empty) throw new FlowFault(400, "يُرجى إعادة إرسال المحاولة.");
         var session = await RequireSessionAsync(h);
         var ct = h.RequestAborted;
         var gate = _locks.GetOrAdd(session.Id, _ => new SemaphoreSlim(1, 1));
@@ -254,7 +254,7 @@ public sealed class KhudhaFlow
             if (existing.Count > 0)
             {
                 if (existing[0].TaskId != taskId || existing[0].Submission != submission)
-                    throw new FlowFault(409, "تغيّر نص المحاولة؛ أرسليها كمحاولة جديدة.");
+                    throw new FlowFault(409, "تغيّر نص المحاولة؛ يجب إرسالها كمحاولة جديدة.");
                 if (existing[0].Status == "Reviewed") return await SnapshotByIdAsync(session.Id, ct, input.RequestId);
             }
             // Idempotent retries above remain valid; new writes require the current active task.
@@ -297,7 +297,7 @@ public sealed class KhudhaFlow
                 try
                 {
                     var references = await ReferencesAsync(session.FieldId
-                        ?? throw new FlowFault(400, "اختاري مسارك أولاً."), ct);
+                        ?? throw new FlowFault(400, "يجب اختيار المسار أولاً."), ct);
                     review = await _ai.ReviewAsync(Stages[session.Stage], references.Notes,
                         taskContent, submission, ct, session.Major, field.Slug);
                 }
@@ -306,7 +306,7 @@ public sealed class KhudhaFlow
                     _logger.LogWarning("Review unavailable: {Reason}", error.Message);
                     await ExecuteAsync("UPDATE dbo.Attempts SET Status='Failed', UpdatedAtUtc=SYSUTCDATETIME() WHERE Id=@id;",
                         CancellationToken.None, ("@id", input.RequestId));
-                    throw new FlowFault(503, "محاولتك محفوظة، لكن الوكيل تعذر عليه مراجعتها الآن. اضغطي إعادة المراجعة.",
+                    throw new FlowFault(503, "المحاولة محفوظة، لكن تعذرت مراجعتها الآن. يمكن الضغط على إعادة المراجعة.",
                         new { attemptId = input.RequestId });
                 }
             }
@@ -330,7 +330,7 @@ public sealed class KhudhaFlow
     {
         var question = input.Question?.Trim() ?? "";
         var draft = input.Draft ?? "";
-        if (question.Length == 0) throw new FlowFault(400, "اكتبي سؤالك أولاً.");
+        if (question.Length == 0) throw new FlowFault(400, "يجب كتابة السؤال أولاً.");
         if (question.Length > 1000 || draft.Length > 10000)
             throw new FlowFault(400, "اختصري السؤال إلى 1000 حرف والمحاولة إلى 10000 حرف.");
         var session = await RequireSessionAsync(h);
@@ -344,7 +344,7 @@ public sealed class KhudhaFlow
                 ?? throw new FlowFault(404, "المهمة غير موجودة في تجربتك.");
             var messages = await MessagesAsync(session.Id, taskId, ct);
             var references = await ReferencesAsync(session.FieldId
-                ?? throw new FlowFault(400, "اختاري مسارك أولاً."), ct);
+                ?? throw new FlowFault(400, "يجب اختيار المسار أولاً."), ct);
             var retry = IsPendingQuestion(messages, question);
             if (!retry)
                 await ExecuteAsync("""
@@ -483,13 +483,13 @@ public sealed class KhudhaFlow
 
     private async Task<SessionRow> RequireSessionAsync(HttpContext h)
     {
-        var id = ReadCookie(h) ?? throw new FlowFault(401, "ابدئي تجربة أولاً.");
+        var id = ReadCookie(h) ?? throw new FlowFault(401, "تعذر العثور على جلسة التعلم الحالية.");
         var rows = await ReadAsync("""
             SELECT Id,StudentStage,FieldId,JSON_VALUE(DiscoveryAnswersJson,'$.major'),
                 JSON_VALUE(DiscoveryAnswersJson,'$.majorSlug'),JSON_VALUE(DiscoveryAnswersJson,'$.trackSlug')
             FROM dbo.Sessions WHERE Id=@id;
             """, MapSession, h.RequestAborted, ("@id", id));
-        return rows.FirstOrDefault() ?? throw new FlowFault(401, "ابدئي تجربة جديدة.");
+        return rows.FirstOrDefault() ?? throw new FlowFault(401, "تعذر العثور على جلسة التعلم السابقة. يمكن بدء تجربة جديدة.");
     }
 
     private Guid? ReadCookie(HttpContext h)
@@ -521,7 +521,7 @@ public sealed class KhudhaFlow
 
     private async Task<FieldRow> RequireValidRouteAsync(SessionRow session, CancellationToken ct)
     {
-        if (!session.FieldId.HasValue) throw new FlowFault(400, "اختاري مسارك أولاً.");
+        if (!session.FieldId.HasValue) throw new FlowFault(400, "يجب اختيار المسار أولاً.");
         var field = await FieldAsync(session.FieldId.Value, ct);
         var tasks = await TasksAsync(session.Id, ct);
         if (RoutingIssue(session, field, tasks) is string issue) throw new FlowFault(409, issue);
@@ -532,14 +532,14 @@ public sealed class KhudhaFlow
     {
         var rows = await ReadAsync("SELECT Id,Slug,Name,Overview FROM dbo.Fields WHERE Id=@id;",
             r => new FieldRow(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3)), ct, ("@id", id));
-        return rows.FirstOrDefault() ?? throw new FlowFault(400, "اختاري مجالاً متاحاً.");
+        return rows.FirstOrDefault() ?? throw new FlowFault(400, "يجب اختيار مجال متاح.");
     }
 
     private async Task<FieldRow> FieldBySlugAsync(string slug, CancellationToken ct)
     {
         var rows = await ReadAsync("SELECT Id,Slug,Name,Overview FROM dbo.Fields WHERE Slug=@slug;",
             r => new FieldRow(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3)), ct, ("@slug", slug));
-        return rows.FirstOrDefault() ?? throw new FlowFault(503, "محتوى التجربة غير جاهز. أعيدي تحميل الصفحة.");
+        return rows.FirstOrDefault() ?? throw new FlowFault(503, "محتوى التجربة غير جاهز. يُرجى إعادة تحميل الصفحة.");
     }
 
     private async Task<(string Notes, object Sources)> ReferencesAsync(int field, CancellationToken ct)
@@ -563,7 +563,7 @@ public sealed class KhudhaFlow
             ("@track1", includeTracks ? major.Tracks[0].Slug : major.IntroExperienceSlug),
             ("@track2", includeTracks ? major.Tracks[1].Slug : major.IntroExperienceSlug));
         var unique = rows.DistinctBy(r => r.Url).ToArray();
-        if (unique.Length == 0) throw new FlowFault(503, "مراجع التخصص غير جاهزة. أعيدي تحميل الصفحة.");
+        if (unique.Length == 0) throw new FlowFault(503, "مراجع التخصص غير جاهزة. يُرجى إعادة تحميل الصفحة.");
         return (string.Join("\n\n", unique.Select(r => $"{r.Title}: {r.Notes}\nSource: {r.Url}")),
             unique.Select(r => new { r.Title, r.Url }).ToArray());
     }
@@ -595,9 +595,9 @@ public sealed class KhudhaFlow
     internal static void AssertReviewable(TaskRow task, int currentNumber)
     {
         if (task.Status == "Completed")
-            throw new FlowFault(409, "هذه المهمة مكتملة بالفعل. سنعرض الإجابة المقبولة المحفوظة؛ تابعي للمهمة التالية.");
+            throw new FlowFault(409, "هذه المهمة مكتملة بالفعل. ستظهر الإجابة المقبولة المحفوظة؛ يمكن الانتقال إلى المهمة التالية.");
         if (task.Status != "Active" || task.Number != currentNumber)
-            throw new FlowFault(409, "هذه ليست المهمة الحالية. حدّثي التجربة وتابعي المهمة الظاهرة.");
+            throw new FlowFault(409, "هذه ليست المهمة الحالية. يُرجى تحديث الصفحة ومتابعة المهمة الظاهرة.");
     }
     private static AttemptRow MapAttempt(SqlDataReader r) =>
         new(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4));

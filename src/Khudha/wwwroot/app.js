@@ -101,7 +101,7 @@ function validateField(id) {
   if (!value) return fieldError(id, messages[id]);
   const limit = Number(field.getAttribute('maxlength'));
   if (limit > 0 && value.length > limit)
-    return fieldError(id, `اختصر النص إلى ${limit.toLocaleString('ar')} حرف أو أقل، ثم أعد المحاولة.`);
+    return fieldError(id, `اختصر النص إلى ${limit.toLocaleString('en-US')} حرف أو أقل، ثم أعد المحاولة.`);
   clearFieldError(id);
   return true;
 }
@@ -273,9 +273,60 @@ async function api(path, body) {
   if (!response.ok) {
     const error = new Error(result.error || result.detail || 'تعذر إكمال الطلب. أعد المحاولة.');
     error.details = result.details;
+    error.status = response.status;
     throw error;
   }
   return result;
+}
+// A learner never needs to manage the server-side session manually.
+// Remember only their chosen study route in this tab, not their answers or keys.
+const ROUTE_KEY = 'khudha.selected-route.v1';
+function routeFromSnapshot(snapshot) {
+  const session = snapshot?.session;
+  if (!session) return null;
+  const major = matchingMajor(session.majorSlug || session.major || '');
+  if (!major || !['graduate', 'high-school', 'university'].includes(session.stage)) return null;
+  return {
+    stage: session.stage === 'university' ? 'university' : 'graduate',
+    majorSlug: major.slug,
+    trackSlug: session.stage === 'university' ? (session.trackSlug || null) : null
+  };
+}
+function rememberStudyRoute(snapshot) {
+  const route = routeFromSnapshot(snapshot);
+  if (!route) return;
+  try { sessionStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch { /* Private browsing may disallow storage. */ }
+}
+function rememberedStudyRoute() {
+  try {
+    const route = JSON.parse(sessionStorage.getItem(ROUTE_KEY) || 'null');
+    if (!route || !['graduate', 'university'].includes(route.stage)) return null;
+    const major = matchingMajor(route.majorSlug || '');
+    if (!major) return null;
+    const trackSlug = route.stage === 'university' &&
+      major.tracks?.some(track => track.slug === route.trackSlug) ? route.trackSlug : null;
+    return { stage: route.stage, majorSlug: major.slug, trackSlug };
+  } catch { return null; }
+}
+function studyRoute() {
+  return routeFromSnapshot(state.snapshot) || rememberedStudyRoute();
+}
+async function recoverStudySession(route) {
+  if (!route) throw new Error('يلزم اختيار المرحلة والتخصص لبدء المهمة.');
+  // Only restore a route that belongs to the published catalog.
+  const major = matchingMajor(route.majorSlug);
+  if (!major || !['graduate', 'university'].includes(route.stage))
+    throw new Error('تعذر تحديد التخصص. يُرجى اختياره من الصفحة الرئيسية.');
+  let snapshot = await api('/api/session', { stage: route.stage, majorSlug: major.slug });
+  if (!snapshot?.session) throw new Error('تعذر بدء تجربة جديدة. حاول تحديث الصفحة.');
+  render(snapshot);
+  if (route.stage === 'university' && route.trackSlug) {
+    if (!major.tracks?.some(track => track.slug === route.trackSlug))
+      throw new Error('المسار المحدد غير متاح.');
+    snapshot = await api('/api/session/track', { trackSlug: route.trackSlug });
+    render(snapshot);
+  }
+  return snapshot;
 }
 function view(name) {
   show('home-view', name === 'home'); show('experience-view', name === 'experience');
@@ -303,9 +354,50 @@ function exploreHomeMajor(slug) {
     chooseMajor(major.name);
   }
 }
+// Render pipe-delimited datasets as actual tables, not collapsed text lines.
+// This works for previously saved tasks too; it does not rewrite database content.
+function asOrdersTable(value) {
+  if (typeof value !== 'string' || !value.includes('\n') || !value.includes('|')) return null;
+  const rows = value.trim().split(/\r?\n/).map(line => line.split('|').map(cell => cell.trim()));
+  if (rows.length < 2 || !rows.every(row => row.length === 4 && /^\d+$/.test(row[0]) &&
+      /^\d+$/.test(row[2]) && /^\d+$/.test(row[3]))) return null;
+  const container = document.createElement('div');
+  container.className = 'orders-table-scroll';
+  container.setAttribute('role', 'region');
+  container.setAttribute('aria-label', 'جدول بيانات الطلبات قبل التنظيف');
+  container.tabIndex = 0;
+  const table = document.createElement('table');
+  table.className = 'orders-data-table';
+  const caption = document.createElement('caption');
+  caption.textContent = 'بيانات الطلبات قبل التنظيف';
+  table.append(caption);
+  const thead = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+  for (const label of ['رقم الطلب', 'المنتج', 'الكمية', 'سعر الوحدة']) {
+    const th = document.createElement('th'); th.scope = 'col'; th.textContent = label;
+    headerRow.append(th);
+  }
+  thead.append(headerRow); table.append(thead);
+  const tbody = document.createElement('tbody');
+  for (const [order, product, amount, price] of rows) {
+    const tr = document.createElement('tr');
+    for (const [index, value] of [order, product, amount, price].entries()) {
+      const td = document.createElement('td'); td.textContent = value;
+      if (index !== 1) { td.dir = 'ltr'; td.className = 'numeric'; }
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(tbody); container.append(table);
+  return container;
+}
 function list(id, values) {
   byId(id).replaceChildren(...values.map(value => {
-    const li = document.createElement('li'); li.textContent = value; return li;
+    const li = document.createElement('li');
+    const table = id === 'instructions' ? asOrdersTable(value) : null;
+    if (table) { li.classList.add('has-data-table'); li.append(table); }
+    else li.textContent = value;
+    return li;
   }));
 }
 function readDraft(taskId) {
@@ -435,7 +527,7 @@ function renderLearningPlan(plan) {
   byId('learning-task-outline').replaceChildren(...plan.tasks.map(task => {
     const li = document.createElement('li');
     const index = document.createElement('span'); index.className = 'learning-task-index';
-    index.textContent = `الخطوة ${task.number.toLocaleString('ar')}`;
+    index.textContent = `الخطوة ${String(task.number)}`;
     const title = document.createElement('strong'); title.textContent = task.title;
     const deliverable = document.createElement('span'); deliverable.textContent = task.deliverable;
     li.append(index, title, deliverable); return li;
@@ -459,7 +551,7 @@ function renderOrientation(exploration, task) {
   text('orientation-title', `تعرّف على ${major.name}`);
   text('major-summary', major.summary);
   text('experience-guidance', university
-    ? 'قارن مسارات تخصصك، واختر المسار الذي تريد تجربته.'
+    ? 'تعرّف على المسارات المتاحة، ثم اختر مسارًا لتجربته عمليًا.'
     : 'تعرّف، اسأل، ثم خُض التجربة بنفسك.');
   text('explore-chat-title', university ? 'قارن بين المسارات' : 'اسأل قبل أن تبدأ');
   show('major-topics-heading', !university);
@@ -521,6 +613,7 @@ function renderOrientation(exploration, task) {
 }
 function render(snapshot) {
   state.snapshot = snapshot;
+  rememberStudyRoute(snapshot);
   const session = snapshot.session;
   show('experience-nav', !!session); show('resume-banner', !!session);
   if (!session) { state.sessionId = null; state.taskId = null; view('home'); return; }
@@ -546,7 +639,7 @@ function render(snapshot) {
   text('experience-guidance', session.stage === 'university'
     ? 'اختر مسارًا من تخصصك، ثم خُض تجربة عملية فيه.'
     : 'تعرّف، اسأل، ثم خُض التجربة بنفسك.');
-  text('profile-major', session.major ? `${session.stage === 'university' ? 'تخصصك الجامعي' : 'التخصص الذي تستكشفه'}: ${session.major}` : '');
+  text('profile-major', session.major ? `${session.stage === 'university' ? 'التخصص' : 'التخصص الذي تستكشفه'}: ${session.major}` : '');
   show('profile-major', !!session.major);
   text('field-overview', session.field?.overview || snapshot.exploration?.major.summary || '');
   text('completed-count', snapshot.progress.completed);
@@ -598,7 +691,7 @@ function render(snapshot) {
   if (changed) { clearFieldError('submission'); clearFieldError('question'); }
   state.taskId = task.id;
   const content = task.content;
-  text('task-number', `المهمة ${task.number.toLocaleString('ar')} من ${snapshot.progress.total || snapshot.learningPlan?.taskCount || 3}`);
+  text('task-number', `المهمة ${String(task.number)} من ${snapshot.progress.total || snapshot.learningPlan?.taskCount || 3}`);
   text('task-title', content.title);
   text('task-source', content.source === 'prepared' ? 'مهمة من خطة تجربتك' : content.source === 'template' ? 'مهمة وتلميح محضّران' : content.source === 'guided' ? 'مهمة محضّرة بتلميح الوكيل' : 'جهّزها الوكيل لك');
   show('fallback-note', content.source === 'template');
@@ -840,9 +933,26 @@ byId('start-form').addEventListener('submit', async event => {
 
 async function generate() {
   if (state.busy || state.snapshot?.routingIssue || state.snapshot?.experienceComplete) return;
+  const originalRoute = studyRoute();
   notice(); saveDraft(); busy(true, 'نجهّز المهمة من خطة تجربتك…');
   try {
-    const snapshot = await api('/api/tasks', { lessonSlug: state.snapshot?.learningPlan?.experienceSlug });
+    if (!state.snapshot?.session) await recoverStudySession(originalRoute);
+    const prepare = () => api('/api/tasks', { lessonSlug: state.snapshot?.learningPlan?.experienceSlug });
+    let snapshot;
+    try {
+      snapshot = await prepare();
+    } catch (error) {
+      if (error.status !== 401 || !originalRoute) throw error;
+      // A hosting restart may invalidate the protected cookie while the learner
+      // is still reading. Start a new anonymous session invisibly and retry once.
+      await recoverStudySession(originalRoute);
+      try { snapshot = await prepare(); }
+      catch (retryError) {
+        if (retryError.status === 401)
+          throw new Error('تعذر حفظ جلسة التعلم في المتصفح. تأكد من السماح بملفات تعريف الارتباط لهذا الموقع ثم حدّث الصفحة.');
+        throw retryError;
+      }
+    }
     state.orientationOpen = false;
     render(snapshot); view('experience');
   }
@@ -932,7 +1042,12 @@ async function boot() {
     state.catalog = await api('/api/catalog');
     updateMajorField();
     if (state.catalog.length !== 2) throw new Error('تعذر تجهيز التخصصين. تأكد من اتصال قاعدة البيانات ثم أعد التحميل.');
-    const snapshot = await api('/api/session'); render(snapshot);
+    let snapshot = await api('/api/session');
+    // If the host restarted or the anonymous cookie expired, keep the selected
+    // journey available without asking the learner to choose the major twice.
+    if (!snapshot.session && rememberedStudyRoute()) {
+      snapshot = await recoverStudySession(rememberedStudyRoute());
+    } else render(snapshot);
     if (snapshot.session) view('experience');
   } catch (error) { notice(error.message); }
   finally { busy(false); }

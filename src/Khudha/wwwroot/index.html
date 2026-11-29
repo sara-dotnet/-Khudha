@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f6f9">
   <title>خُضها | اكتشف مستقبلك بالتجربة</title>
-  <link rel="stylesheet" href="/styles.css?v=python-intro-1">
+  <link rel="stylesheet" href="/styles.css?v=readable-v9">
   <script src="/robot-maze.js?v=robot-arabic-natural-v4" defer></script>
   <script src="/detective-lab.js?v=detective-lab-1" defer></script>
   <script src="/python-intro.js?v=python-real-v5" defer></script>
-  <script src="/app.js?v=python-intro-1" defer></script>
+  <script src="/app.js?v=latin-digits-v8" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
@@ -67,7 +67,7 @@
       <section class="value"><div class="value-panel"><div><div class="label">04 / قرار مبني على تجربة</div><h2>اعرف ما يناسبك قبل أن تلتزم به.</h2><p>اسم التخصص لا يخبرك كيف يبدو يوم العمل فيه. خُضها تمنحك مساحة آمنة لتجربة أدوار مختلفة، واكتشاف ما يثير فضولك وما تريد تطويره.</p><a class="btn dark" href="#start-section">ابدأ الاستكشاف <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 7-10 10M7 7v10h10"/></svg></a></div><blockquote class="quote">«أفضل طريقة لمعرفة إن كان هذا المجال لك، هي أن تجرّب التفكير والعمل داخله.»</blockquote></div></section>
     </section>
     <section id="experience-view" hidden>
-      <div class="experience-heading"><div><p id="student-label" class="eyebrow"></p><h1 id="field-title" class="experience-title"></h1><p id="profile-major" class="profile-major" hidden></p><p id="experience-guidance" class="muted">تعرّف، اسأل، ثم خُض التجربة بنفسك.</p></div><div class="experience-actions"><button id="back-to-overview" class="button quiet" type="button" hidden>التعريف والمسارات</button><button id="new-experience" class="button quiet" type="button">استكشاف من البداية</button></div></div>
+      <div class="experience-heading"><div><p id="student-label" class="eyebrow"></p><h1 id="field-title" class="experience-title"></h1><p id="profile-major" class="profile-major" hidden></p><p id="experience-guidance" class="muted">تعرّف، اسأل، ثم خُض التجربة بنفسك.</p></div><div class="experience-actions"><button id="back-to-overview" class="button quiet" type="button" hidden>التعريف والمسارات</button><button id="new-experience" class="button quiet" type="button">العودة لاختيار التخصص</button></div></div>
 
       <section id="routing-repair" class="card routing-repair" role="alert" hidden>
         <p class="eyebrow">تجربة محفوظة تحتاج تحديث الربط</p>
@@ -195,18 +195,18 @@
           </section>
           <section id="robot-lab" class="card robot-lab" aria-labelledby="robot-lab-heading" hidden>
             <div class="card-top"><div><p class="eyebrow">مختبر الخوارزميات</p><h2 id="robot-lab-heading">من التعليمات إلى التنفيذ</h2></div><span class="small-badge">محاكاة حقيقية</span></div>
-            <p class="robot-intro">هذه خريطة المستودع. الروبوت يبدأ من المربع البنفسجي، ومحطة التسليم باللون الأخضر. المربعات الداكنة عوائق. اكتبي اتجاه الحركة مباشرة، دون أوامر دوران.</p>
+            <p class="robot-intro">هذه خريطة المستودع. الروبوت يبدأ من المربع البنفسجي، ومحطة التسليم باللون الأخضر. المربعات الداكنة عوائق. تُكتب اتجاهات الحركة مباشرة، دون أوامر دوران.</p>
             <div class="robot-legend"><span><i class="legend-start"></i> نقطة البداية</span><span><i class="legend-target"></i> التسليم</span><span><i class="legend-wall"></i> عائق</span><span><i class="legend-route"></i> مسار منفّذ</span></div>
             <p class="robot-axis-help">الأرقام أعلى الخريطة = <strong>الأعمدة</strong>، والأرقام على يسارها = <strong>الصفوف</strong>. مثال: الصف 3، العمود 6.</p>
             <div id="robot-grid" class="robot-grid" role="img" aria-label="خريطة المستودع: شبكة من تسعة أعمدة مرقمة من اليسار إلى اليمين وسبعة صفوف مرقمة من الأعلى إلى الأسفل وفيها عوائق ونقطة بداية ومحطة تسليم"></div>
-            <div class="robot-toolbar"><div><strong>كيف تكتب الخوارزمية؟</strong><p>اكتبي التعليمات بالعربية بأسلوبك، مثل <code>يمين 2</code> أو <code>اذهب إلى الأعلى ثلاث خطوات</code> أو <code>خطوتين لليسار</code>. يمكنك تغيير الصياغة بين الأسطر واستخدام الأرقام أو الكلمات، وحتى ربط أمرين بـ«ثم». الاتجاهات: فوق، تحت، يمين، يسار. «ابدأ» و«انتهى» اختياريتان.</p></div><button id="robot-run" type="button" class="button secondary">▶ تنفيذ الخوارزمية</button></div>
+            <div class="robot-toolbar"><div><strong>كيف تكتب الخوارزمية؟</strong><p>يمكن كتابة التعليمات بالعربية بأي أسلوب، مثل <code>يمين 2</code> أو <code>اذهب إلى الأعلى ثلاث خطوات</code> أو <code>خطوتين لليسار</code>. يمكنك تغيير الصياغة بين الأسطر واستخدام الأرقام أو الكلمات، وحتى ربط أمرين بـ«ثم». الاتجاهات: فوق، تحت، يمين، يسار. «ابدأ» و«انتهى» اختياريتان.</p></div><button id="robot-run" type="button" class="button secondary">▶ تنفيذ الخوارزمية</button></div>
             <p id="robot-output" class="robot-output" role="status" aria-live="polite">اكتب الأوامر في المحرر أدناه، ثم نفّذها لترى ما يحدث.</p>
           </section>
           <section id="python-lab" class="card python-lab" aria-labelledby="python-heading" hidden>
             <div class="card-top python-head"><div><p class="eyebrow">مختبر البرمجة / المهمة CS-03</p><h2 id="python-heading">اكتب أول برنامج لك</h2></div><span class="small-badge">Python للمبتدئين</span></div>
             <p class="python-intro">هذا <strong>محرر Python حقيقي داخل المتصفح</strong>. عدّل البرنامج كما تحب، واستخدم <code>print</code> لرؤية النتيجة. لإكمال المهمة، عرّف متغيرًا باسمك أو باسم مستعار واعرض قيمته؛ لا يلزم أن تكتب «مرحبًا».</p>
             <div class="python-steps"><span><b>1</b> عرّف الاسم في <code>name</code></span><span><b>2</b> استخدم <code>print</code></span><span><b>3</b> شغّل وشاهد النتيجة</span></div>
-            <div class="python-preview"><div class="python-preview-title"><span class="python-preview-dot"></span><strong>نافذة المخرجات</strong><span class="python-console-label">Output</span></div><pre id="python-output" class="python-output" role="status" aria-live="polite" data-tone="neutral">نافذة المخرجات جاهزة. غيّري الاسم في الكود ثم اضغطي تشغيل.</pre></div>
+            <div class="python-preview"><div class="python-preview-title"><span class="python-preview-dot"></span><strong>نافذة المخرجات</strong><span class="python-console-label">Output</span></div><pre id="python-output" class="python-output" role="status" aria-live="polite" data-tone="neutral">نافذة المخرجات جاهزة. يمكن تغيير الاسم في الكود ثم الضغط على تشغيل.</pre></div>
             <div class="python-controls"><p>لا تحتاج تثبيت Python. يتم تشغيل الكود داخل متصفحك، لا على الخادم. يلزم اتصال بالإنترنت لتحميل المحرك في المرة الأولى. انتبه: <code>print</code> بحروف صغيرة وليس <code>Print</code>.</p><button id="python-run" class="button secondary" type="button">▶ شغّل البرنامج</button></div>
           </section>
           <section id="submission-card" class="card submission-card"><div class="card-top"><h2>خُض المحاولة</h2><span id="submission-kind" class="muted small">محاولتك كنص</span></div><p id="submission-help" class="muted small">اكتب محاولتك هنا، واستخدم بيانات خيالية.</p><form id="attempt-form" novalidate><label class="sr-only" for="submission">نص محاولتك</label><div id="robot-editor" class="robot-editor"><div id="robot-line-numbers" class="robot-line-numbers" aria-hidden="true"></div><textarea id="submission" aria-describedby="submission-error" maxlength="10000" rows="8" dir="auto" spellcheck="false" placeholder="اكتب محاولتك هنا…" required></textarea></div><p id="submission-error" class="field-error" role="alert" hidden></p><div class="submission-footer"><span id="draft-status" class="muted small">تُحفظ المسودة في هذا المتصفح.</span><button id="review-button" class="button primary" type="submit">راجع محاولتي <span>←</span></button></div></form><div id="saved-status" class="inline-note" hidden></div></section>
