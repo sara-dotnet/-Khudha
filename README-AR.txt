@@ -1,19 +1,17 @@
-خُضها — تحديث المهمة الثالثة «اكتب أول برنامج لك»
+مساعد اختيار التخصص في خُضها — الإصدار الثالث
+النسخة المرجعية: develop عند 17671f7.
+حُوّلت الأسئلة والخيارات ورسائل المساعد إلى العربية الفصحى. يجيب الطالب عن خمسة أسئلة، ويمكن أن يظهر سؤالان إضافيان. يطلب التطبيق من Gemini صياغة سبب الترشيح بالفصحى.
 
-هذه الحزمة مستقلة: تحتوي آخر ملفات مهمة الروبوت وإصلاح مراجعتها V3، والمحقق الرقمي، ومهمة Python الجديدة.
-تعدّل فقط المهمة الثالثة في تجربة علوم الحاسب التمهيدية، مع الحفاظ على المهمتين الأولى والثانية.
-يبدأ الطالب بكود Python حقيقي من سطرين، ويغيّر اسمه أو اسمًا مستعارًا، ويضغط تشغيل.
-المعاينة تعليمية وآمنة: تدعم تعريف name و print فقط، ولا تنفذ Python عامًا أو أي أوامر غير معروفة.
-المراجعة على الخادم تتبع القواعد نفسها ولا تعتمد على Gemini للحكم على صحة البرنامج.
-تحديث القوالب يتم من catalog.json إلى TaskTemplates عند دخول الكتالوج؛ الجلسات القديمة تُعرض لها نسخة المهمة الجديدة.
+في تيرمنال التشغيل، اضغط Ctrl+C لإيقاف الموقع.
+في تيرمنال الأوامر، فك الحزمة في مجلد مستقل:
+  Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\khudha-major-guide-v3.zip" -DestinationPath "$env:USERPROFILE\Downloads\khudha-major-guide-v3" -Force -ErrorAction Stop
 
-تعليمات:
-1- أوقف الموقع في تيرمنال التشغيل Ctrl+C.
-2- افتح تيرمنال الأوامر من أي مجلد ثم نفّذ الأمر:
-Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\khudha-python-intro-task3-update.zip" -DestinationPath "C:\Users\lutfi\-khudha" -Force -ErrorAction Stop
-3- نفّذ:
-dotnet build "C:\Users\lutfi\-khudha\src\Khudha\Khudha.csproj" -t:Rebuild
-4- في تيرمنال التشغيل الموجود أصلًا داخل src\Khudha نفّذ:
-dotnet run --project .\Khudha.csproj --urls "http://localhost:5050"
-5- افتح http://localhost:5050 ثم Ctrl+F5، وانتقل إلى المهمة الثالثة.
-لا ترفع التعديلات إلى GitHub قبل اكتمال اختبار المهام محليًا.
+اختر ملف التصحيح حسب النسخة الحالية:
+  khudha-major-guide-v3.patch من دون تركيب سابق للمساعد
+  khudha-major-guide-v1-to-v3.patch عند تركيب الإصدار الأول
+  khudha-major-guide-v2-to-v3.patch عند تركيب الإصدار الثاني
+
+في تيرمنال الأوامر، من جذر المشروع، افحص ملف التصحيح بـ git apply --check ثم طبّقه بـ git apply عند النجاح.
+في تيرمنال الأوامر شغّل فحص --self-test. بعد نجاحه شغّل الموقع من تيرمنال التشغيل وحدّث الصفحة بـCtrl+F5.
+
+نجح فحص صياغة JavaScript وسلامة الحزمة. بناء .NET وتجربة Gemini الحية متبقيان.

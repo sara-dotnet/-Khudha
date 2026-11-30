@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f6f9">
   <title>خُضها | اكتشف مستقبلك بالتجربة</title>
-  <link rel="stylesheet" href="/styles.css?v=readable-v9">
+  <link rel="stylesheet" href="/styles.css?v=major-guide-3">
   <script src="/robot-maze.js?v=robot-arabic-natural-v4" defer></script>
   <script src="/detective-lab.js?v=detective-lab-1" defer></script>
   <script src="/python-intro.js?v=python-real-v5" defer></script>
-  <script src="/app.js?v=latin-digits-v8" defer></script>
+  <script src="/app.js?v=major-guide-3" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
@@ -57,6 +57,65 @@
           </div>
           <button class="button primary" id="start-button" type="submit">ابدأ الاستكشاف <span>←</span></button>
         </form>
+        <div id="major-guide" class="major-guide" hidden>
+          <button id="major-guide-toggle" type="button" class="button secondary"
+                  aria-expanded="false" aria-controls="major-guide-form">ساعدني في الاختيار</button>
+          <form id="major-guide-form" hidden>
+            <p class="muted">أجب عن خمسة أسئلة قصيرة. قد يظهر سؤالان إضافيان إذا احتجنا إلى مزيد من التوضيح.</p>
+            <fieldset>
+              <legend>1. أيّ نشاط يثير اهتمامك أكثر؟</legend>
+              <label><input type="radio" name="activity" value="build" required> بناء أداة رقمية بسيطة</label>
+              <label><input type="radio" name="activity" value="organize"> تنظيم مشروع مع فريق</label>
+              <label><input type="radio" name="activity" value="unsure"> لا أعرف بعد</label>
+            </fieldset>
+            <fieldset>
+              <legend>2. أيّ مشكلة تفضّل حلّها؟</legend>
+              <label><input type="radio" name="problem" value="debug" required> معرفة سبب تعطّل تطبيق</label>
+              <label><input type="radio" name="problem" value="customers"> معرفة سبب عزوف الناس عن استخدام خدمة</label>
+              <label><input type="radio" name="problem" value="unsure"> لا أعرف بعد</label>
+            </fieldset>
+            <fieldset>
+              <legend>3. ما الذي تودّ تجربته أولًا؟</legend>
+              <label><input type="radio" name="goal" value="technical" required> بناء حلّ تقني</label>
+              <label><input type="radio" name="goal" value="business"> التخطيط لخدمة تلبّي احتياجات الناس</label>
+              <label><input type="radio" name="goal" value="unsure"> لا أعرف بعد</label>
+            </fieldset>
+            <fieldset>
+              <legend>4. ما الذي تفضّل تعلّمه؟</legend>
+              <label><input type="radio" name="learning" value="code" required> كيف يعمل برنامج قصير</label>
+              <label><input type="radio" name="learning" value="pricing"> كيف يُحدَّد سعر منتج</label>
+              <label><input type="radio" name="learning" value="unsure"> لا أعرف بعد</label>
+            </fieldset>
+            <fieldset>
+              <legend>5. ما النتيجة التي تودّ رؤيتها في نهاية التجربة؟</legend>
+              <label><input type="radio" name="outcome" value="app" required> أداة تختصر مهمة متكررة</label>
+              <label><input type="radio" name="outcome" value="service"> خطة تحسّن خدمة</label>
+              <label><input type="radio" name="outcome" value="unsure"> لا أعرف بعد</label>
+            </fieldset>
+            <fieldset id="major-guide-follow-up" hidden disabled>
+              <legend>سؤالان للتوضيح</legend>
+              <fieldset>
+                <legend>6. إذا واجهت مشكلة في المدرسة، فكيف تبدأ حلّها؟</legend>
+                <label><input type="radio" name="firstTry" value="prototype" required> أجرّب نموذجًا أوليًا للحلّ</label>
+                <label><input type="radio" name="firstTry" value="interviews"> أستمع إلى من يواجهون المشكلة</label>
+                <label><input type="radio" name="firstTry" value="unsure"> لا أعرف بعد</label>
+              </fieldset>
+              <fieldset>
+                <legend>7. أيّ موضوع يثير فضولك أكثر؟</legend>
+                <label><input type="radio" name="curiosity" value="systems" required> كيف تعمل الأنظمة الرقمية</label>
+                <label><input type="radio" name="curiosity" value="market"> كيف يختار الناس بين المنتجات</label>
+                <label><input type="radio" name="curiosity" value="unsure"> لا أعرف بعد</label>
+              </fieldset>
+            </fieldset>
+            <button id="major-guide-submit" class="button primary" type="submit">اعرض الاقتراح</button>
+            <p id="major-guide-status" class="muted" role="status"></p>
+            <div id="major-guide-result" hidden>
+              <p><strong id="major-guide-name"></strong></p>
+              <p id="major-guide-reason"></p>
+              <button id="major-guide-use" type="button" class="button secondary">اختر هذا التخصص</button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <section class="how" id="how"><div class="how-head"><div><div class="label">01 / كيف تعمل المنصة</div><h2>من الفضول إلى التجربة، في أربع خطوات</h2></div><p>رحلة بسيطة تساعدك على فهم المجال من خلال العمل فيه، لا الاكتفاء بالقراءة عنه.</p></div><div class="timeline"><div class="step"><span class="step-number">01 / 04</span><h3>اختر مرحلتك</h3><p>نكيّف نقطة البداية بحسب مرحلتك التعليمية.</p></div><div class="step"><span class="step-number">02 / 04</span><h3>تعرّف واسأل</h3><p>افهم التخصص، أو قارن مساراته بحسب مرحلتك.</p></div><div class="step"><span class="step-number">03 / 04</span><h3>خُض مهمة عملية</h3><p>جرّب موقفًا عمليًا داخل مساحة عمل مخصصة.</p></div><div class="step"><span class="step-number">04 / 04</span><h3>تعلّم من المراجعة</h3><p>احصل على ملاحظات واضحة وخطواتك التالية.</p></div></div></section>

@@ -1,0 +1,155 @@
+diff --git a/src/Khudha/KhudhaAi.cs b/src/Khudha/KhudhaAi.cs
+index bf17929..0113a1d 100644
+--- a/src/Khudha/KhudhaAi.cs
++++ b/src/Khudha/KhudhaAi.cs
+@@ -174,7 +174,7 @@ public sealed class KhudhaAi(IConfiguration configuration)
+         var prompt = $"""
+             Help a secondary-school learner choose the FIRST major to try on Khudha.
+             Recommend one available major as a starting point for exploration.
+-            Explain the link to their choices in one short Arabic sentence, up to 200 characters.
++            Explain the link to their choices in one short sentence in Modern Standard Arabic, up to 200 characters.
+             {decisionRules}
+             Never infer ability, promise outcomes, ask a follow-up, or claim this is a career assessment.
+             Activity choices: build = building a simple digital tool; organize = organizing a team project.
+diff --git a/src/Khudha/Program.cs b/src/Khudha/Program.cs
+index 1826150..32b5a05 100644
+--- a/src/Khudha/Program.cs
++++ b/src/Khudha/Program.cs
+@@ -72,7 +72,7 @@ app.MapPost("/api/major-recommendation", async (MajorRecommendationInput input,
+     catch (Exception error) when (!h.RequestAborted.IsCancellationRequested &&
+         (error is AiFailure || error is OperationCanceledException))
+     {
+-        return Results.Json(new { error = "تعذر عرض الاقتراح الآن. جرّب مرة ثانية أو اختر التخصص مباشرة." },
++        return Results.Json(new { error = "تعذّر عرض الاقتراح الآن. أعد المحاولة أو اختر التخصص مباشرة." },
+             statusCode: 503);
+     }
+ });
+diff --git a/src/Khudha/wwwroot/app.js b/src/Khudha/wwwroot/app.js
+index 8a0929c..9af3df8 100644
+--- a/src/Khudha/wwwroot/app.js
++++ b/src/Khudha/wwwroot/app.js
+@@ -872,7 +872,7 @@ byId('major-guide-form').addEventListener('submit', async event => {
+   const answers = Object.fromEntries(new FormData(form));
+   const request = new AbortController();
+   state.majorGuideRequest = request;
+-  text('major-guide-status', 'نجهّز لك اقتراح…');
++  text('major-guide-status', 'جارٍ إعداد الاقتراح…');
+   syncButtons();
+   try {
+     const result = await api('/api/major-recommendation', answers, request.signal);
+@@ -881,7 +881,7 @@ byId('major-guide-form').addEventListener('submit', async event => {
+       const followUp = byId('major-guide-follow-up');
+       followUp.disabled = false;
+       followUp.hidden = false;
+-      text('major-guide-status', 'جاوب على السؤالين الإضافيين عشان نرجّح لك نقطة بداية.');
++      text('major-guide-status', 'أجب عن السؤالين الإضافيين لمساعدتنا في اقتراح نقطة بداية.');
+       followUp.querySelector('input').focus();
+       return;
+     }
+@@ -892,7 +892,7 @@ byId('major-guide-form').addEventListener('submit', async event => {
+     text('major-guide-name', `جرّب أولًا: ${major.name}`);
+     text('major-guide-reason', result.reason);
+     show('major-guide-result', true);
+-    text('major-guide-status', 'اقتراحك جاهز.');
++    text('major-guide-status', 'الاقتراح جاهز.');
+   } catch (error) {
+     if (state.majorGuideRequest === request) text('major-guide-status', error.message);
+   } finally {
+diff --git a/src/Khudha/wwwroot/index.html b/src/Khudha/wwwroot/index.html
+index 9b9cf10..8e4621d 100644
+--- a/src/Khudha/wwwroot/index.html
++++ b/src/Khudha/wwwroot/index.html
+@@ -5,11 +5,11 @@
+   <meta name="viewport" content="width=device-width,initial-scale=1">
+   <meta name="theme-color" content="#f7f6f9">
+   <title>خُضها | اكتشف مستقبلك بالتجربة</title>
+-  <link rel="stylesheet" href="/styles.css?v=major-guide-2">
++  <link rel="stylesheet" href="/styles.css?v=major-guide-3">
+   <script src="/robot-maze.js?v=robot-arabic-natural-v4" defer></script>
+   <script src="/detective-lab.js?v=detective-lab-1" defer></script>
+   <script src="/python-intro.js?v=python-real-v5" defer></script>
+-  <script src="/app.js?v=major-guide-2" defer></script>
++  <script src="/app.js?v=major-guide-3" defer></script>
+ </head>
+ <body>
+   <a class="skip" href="#main">انتقل إلى المحتوى</a>
+@@ -59,52 +59,52 @@
+         </form>
+         <div id="major-guide" class="major-guide" hidden>
+           <button id="major-guide-toggle" type="button" class="button secondary"
+-                  aria-expanded="false" aria-controls="major-guide-form">ساعدني أختار</button>
++                  aria-expanded="false" aria-controls="major-guide-form">ساعدني في الاختيار</button>
+           <form id="major-guide-form" hidden>
+-            <p class="muted">جاوب على 5 أسئلة قصيرة. إذا احتجنا نعرف أكثر، بيظهر لك سؤالان إضافيان.</p>
++            <p class="muted">أجب عن خمسة أسئلة قصيرة. قد يظهر سؤالان إضافيان إذا احتجنا إلى مزيد من التوضيح.</p>
+             <fieldset>
+-              <legend>1. أي نشاط يحمّسك أكثر؟</legend>
+-              <label><input type="radio" name="activity" value="build" required> أبني أداة رقمية بسيطة</label>
+-              <label><input type="radio" name="activity" value="organize"> أنظّم مشروع مع فريق</label>
+-              <label><input type="radio" name="activity" value="unsure"> لسه ما أدري</label>
++              <legend>1. أيّ نشاط يثير اهتمامك أكثر؟</legend>
++              <label><input type="radio" name="activity" value="build" required> بناء أداة رقمية بسيطة</label>
++              <label><input type="radio" name="activity" value="organize"> تنظيم مشروع مع فريق</label>
++              <label><input type="radio" name="activity" value="unsure"> لا أعرف بعد</label>
+             </fieldset>
+             <fieldset>
+-              <legend>2. أي مشكلة تفضّل تحلها؟</legend>
+-              <label><input type="radio" name="problem" value="debug" required> أعرف ليش تطبيق ما يشتغل</label>
+-              <label><input type="radio" name="problem" value="customers"> أعرف ليش الناس ما يستخدمون خدمة</label>
+-              <label><input type="radio" name="problem" value="unsure"> لسه ما أدري</label>
++              <legend>2. أيّ مشكلة تفضّل حلّها؟</legend>
++              <label><input type="radio" name="problem" value="debug" required> معرفة سبب تعطّل تطبيق</label>
++              <label><input type="radio" name="problem" value="customers"> معرفة سبب عزوف الناس عن استخدام خدمة</label>
++              <label><input type="radio" name="problem" value="unsure"> لا أعرف بعد</label>
+             </fieldset>
+             <fieldset>
+-              <legend>3. وش ودّك تجرّب أول؟</legend>
+-              <label><input type="radio" name="goal" value="technical" required> أبني حل تقني</label>
+-              <label><input type="radio" name="goal" value="business"> أخطّط لخدمة تلبي احتياج الناس</label>
+-              <label><input type="radio" name="goal" value="unsure"> لسه ما أدري</label>
++              <legend>3. ما الذي تودّ تجربته أولًا؟</legend>
++              <label><input type="radio" name="goal" value="technical" required> بناء حلّ تقني</label>
++              <label><input type="radio" name="goal" value="business"> التخطيط لخدمة تلبّي احتياجات الناس</label>
++              <label><input type="radio" name="goal" value="unsure"> لا أعرف بعد</label>
+             </fieldset>
+             <fieldset>
+-              <legend>4. وش تفضّل تتعلم؟</legend>
+-              <label><input type="radio" name="learning" value="code" required> كيف يشتغل برنامج قصير</label>
+-              <label><input type="radio" name="learning" value="pricing"> كيف يتحدد سعر منتج</label>
+-              <label><input type="radio" name="learning" value="unsure"> لسه ما أدري</label>
++              <legend>4. ما الذي تفضّل تعلّمه؟</legend>
++              <label><input type="radio" name="learning" value="code" required> كيف يعمل برنامج قصير</label>
++              <label><input type="radio" name="learning" value="pricing"> كيف يُحدَّد سعر منتج</label>
++              <label><input type="radio" name="learning" value="unsure"> لا أعرف بعد</label>
+             </fieldset>
+             <fieldset>
+-              <legend>5. أي نتيجة تحب تشوفها في نهاية التجربة؟</legend>
++              <legend>5. ما النتيجة التي تودّ رؤيتها في نهاية التجربة؟</legend>
+               <label><input type="radio" name="outcome" value="app" required> أداة تختصر مهمة متكررة</label>
+               <label><input type="radio" name="outcome" value="service"> خطة تحسّن خدمة</label>
+-              <label><input type="radio" name="outcome" value="unsure"> لسه ما أدري</label>
++              <label><input type="radio" name="outcome" value="unsure"> لا أعرف بعد</label>
+             </fieldset>
+             <fieldset id="major-guide-follow-up" hidden disabled>
+               <legend>سؤالان للتوضيح</legend>
+               <fieldset>
+-                <legend>6. إذا واجهت مشكلة في المدرسة، من وين تبدأ؟</legend>
+-                <label><input type="radio" name="firstTry" value="prototype" required> أجرّب نموذج بسيط للحل</label>
+-                <label><input type="radio" name="firstTry" value="interviews"> أسمع من الناس اللي يواجهون المشكلة</label>
+-                <label><input type="radio" name="firstTry" value="unsure"> لسه ما أدري</label>
++                <legend>6. إذا واجهت مشكلة في المدرسة، فكيف تبدأ حلّها؟</legend>
++                <label><input type="radio" name="firstTry" value="prototype" required> أجرّب نموذجًا أوليًا للحلّ</label>
++                <label><input type="radio" name="firstTry" value="interviews"> أستمع إلى من يواجهون المشكلة</label>
++                <label><input type="radio" name="firstTry" value="unsure"> لا أعرف بعد</label>
+               </fieldset>
+               <fieldset>
+-                <legend>7. وش يثير فضولك أكثر؟</legend>
+-                <label><input type="radio" name="curiosity" value="systems" required> كيف تشتغل الأنظمة الرقمية</label>
++                <legend>7. أيّ موضوع يثير فضولك أكثر؟</legend>
++                <label><input type="radio" name="curiosity" value="systems" required> كيف تعمل الأنظمة الرقمية</label>
+                 <label><input type="radio" name="curiosity" value="market"> كيف يختار الناس بين المنتجات</label>
+-                <label><input type="radio" name="curiosity" value="unsure"> لسه ما أدري</label>
++                <label><input type="radio" name="curiosity" value="unsure"> لا أعرف بعد</label>
+               </fieldset>
+             </fieldset>
+             <button id="major-guide-submit" class="button primary" type="submit">اعرض الاقتراح</button>

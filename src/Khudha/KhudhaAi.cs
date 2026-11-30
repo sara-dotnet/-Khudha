@@ -161,6 +161,57 @@ public sealed class KhudhaAi(IConfiguration configuration)
         return answer.GetString()!;
     }
 
+    public async Task<MajorRecommendation> RecommendMajorAsync(MajorRecommendationInput input,
+        IReadOnlyList<MajorDefinition> majors, CancellationToken ct)
+    {
+        var canAskFollowUp = input.FirstTry is null && input.Curiosity is null;
+        const string clarification = "clarify";
+        var allowedChoices = majors.Select(m => m.Slug).ToList();
+        if (canAskFollowUp) allowedChoices.Add(clarification);
+        var decisionRules = canAskFollowUp
+            ? "If the answers provide no clear starting point, return majorSlug clarify and reason as an empty string. Khudha will ask two fixed follow-up questions."
+            : "This is the final round. If interests remain mixed, present the recommendation as a tentative first experience.";
+        var prompt = $"""
+            Help a secondary-school learner choose the FIRST major to try on Khudha.
+            Recommend one available major as a starting point for exploration.
+            Explain the link to their choices in one short sentence in Modern Standard Arabic, up to 200 characters.
+            {decisionRules}
+            Never infer ability, promise outcomes, ask a follow-up, or claim this is a career assessment.
+            Activity choices: build = building a simple digital tool; organize = organizing a team project.
+            Problem choices: debug = finding why an app breaks; customers = finding what customers need.
+            Goal choices: technical = trying to build a technical solution; business = trying to plan a service.
+            Learning choices: code = understanding how a short program works; pricing = understanding how a product's price is set.
+            Outcome choices: app = a tool that automates a repetitive task; service = a plan to improve a service.
+            FirstTry choices: prototype = trying a simple prototype; interviews = interviewing people to understand an issue.
+            Curiosity choices: systems = how digital systems work; market = how people choose between products.
+            unsure means no preference for that question; null means the follow-up question was not asked.
+            Available majors: {JsonSerializer.Serialize(majors.Select(m => new { m.Slug, m.Name, m.Summary }), Json)}
+            Learner choices: {JsonSerializer.Serialize(input, Json)}
+            """;
+        var schema = new
+        {
+            type = "object",
+            properties = new
+            {
+                majorSlug = new { type = "string", @enum = allowedChoices.ToArray() },
+                reason = new { type = "string" }
+            },
+            required = new[] { "majorSlug", "reason" },
+            additionalProperties = false
+        };
+        var result = await GenerateAsync(prompt, schema, ct);
+        if (!result.TryGetProperty("majorSlug", out var slug) || slug.ValueKind != JsonValueKind.String ||
+            !result.TryGetProperty("reason", out var reason) || reason.ValueKind != JsonValueKind.String)
+            throw new AiFailure("invalid_major_recommendation");
+        if (canAskFollowUp && slug.GetString() == clarification)
+            return new MajorRecommendation(true, null, null);
+
+        var explanation = reason.GetString()?.Trim();
+        if (!majors.Any(m => m.Slug == slug.GetString()) || explanation is not { Length: > 0 and <= 200 })
+            throw new AiFailure("invalid_major_recommendation");
+        return new MajorRecommendation(false, slug.GetString(), explanation);
+    }
+
     internal static string ExplorationRules(string stageCode) => stageCode == "university"
         ? """
             Current phase: university-track-exploration.
@@ -351,3 +402,7 @@ public sealed class KhudhaAi(IConfiguration configuration)
 public sealed record TaskContent(string Title, string[] Instructions, string Deliverable,
     string[] Criteria, string Hint, string Source = "ai", string? StarterCode = null);
 public sealed record ReviewContent(string[] Strengths, string[] Improvements, string Hint, bool Completed);
+
+public sealed record MajorRecommendationInput(string? Activity, string? Problem, string? Goal,
+    string? Learning, string? Outcome, string? FirstTry, string? Curiosity);
+public sealed record MajorRecommendation(bool NeedsFollowUp, string? MajorSlug, string? Reason);

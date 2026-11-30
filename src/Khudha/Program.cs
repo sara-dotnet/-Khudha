@@ -48,6 +48,34 @@ app.MapGet("/api/catalog", async (HttpContext h, KhudhaFlow flow) =>
     Results.Ok(await flow.CatalogAsync(h.RequestAborted)));
 app.MapGet("/api/fields", async (HttpContext h, KhudhaFlow flow) =>
     Results.Ok(await flow.FieldsAsync(h.RequestAborted)));
+app.MapPost("/api/major-recommendation", async (MajorRecommendationInput input, HttpContext h,
+    KhudhaCatalog catalog, KhudhaAi ai) =>
+{
+    if (input.Activity is not ("build" or "organize" or "unsure") ||
+        input.Problem is not ("debug" or "customers" or "unsure") ||
+        input.Goal is not ("technical" or "business" or "unsure") ||
+        input.Learning is not ("code" or "pricing" or "unsure") ||
+        input.Outcome is not ("app" or "service" or "unsure"))
+        return Results.BadRequest(new { error = "أجب عن الأسئلة الخمسة للمتابعة." });
+
+    if ((input.FirstTry is not null || input.Curiosity is not null) &&
+        (input.FirstTry is not ("prototype" or "interviews" or "unsure") ||
+         input.Curiosity is not ("systems" or "market" or "unsure")))
+        return Results.BadRequest(new { error = "أجب عن السؤالين الإضافيين للمتابعة." });
+
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(h.RequestAborted);
+    deadline.CancelAfter(TimeSpan.FromSeconds(15));
+    try
+    {
+        return Results.Ok(await ai.RecommendMajorAsync(input, catalog.Majors, deadline.Token));
+    }
+    catch (Exception error) when (!h.RequestAborted.IsCancellationRequested &&
+        (error is AiFailure || error is OperationCanceledException))
+    {
+        return Results.Json(new { error = "تعذّر عرض الاقتراح الآن. أعد المحاولة أو اختر التخصص مباشرة." },
+            statusCode: 503);
+    }
+});
 app.MapGet("/api/session", async (HttpContext h, KhudhaFlow flow) =>
     Results.Ok(await flow.SnapshotAsync(h)));
 app.MapPost("/api/session", async (StartInput input, HttpContext h, KhudhaFlow flow) =>

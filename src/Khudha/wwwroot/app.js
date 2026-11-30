@@ -3,7 +3,7 @@
 const byId = id => document.getElementById(id);
 const state = { catalog: [], snapshot: null, sessionId: null, taskId: null, busy: false,
   lastAttempt: null, majorOptions: [], majorActive: -1, stageActive: -1, orientationOpen: true, homeMajor: null,
-  discovery: null };
+  discovery: null, majorGuideRequest: null, recommendedMajor: null };
 
 function createRequestId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -56,6 +56,9 @@ function syncButtons() {
   byId('stage-trigger').disabled = state.busy;
   byId('major-input').disabled = state.busy || !byId('stage').value;
   byId('major-toggle').disabled = byId('major-input').disabled;
+  byId('major-guide-toggle').disabled = state.busy || state.catalog.length !== 2;
+  byId('major-guide-submit').disabled = state.busy || !!state.majorGuideRequest || !!state.recommendedMajor;
+  byId('major-guide-use').disabled = state.busy;
   byId('start-button').disabled = state.busy || state.catalog.length !== 2;
   for (const id of ['home-major-cs', 'home-major-business'])
     byId(id).disabled = state.busy || state.catalog.length !== 2;
@@ -138,6 +141,7 @@ function activateStage(index) {
 function applyStageChange() {
   clearFieldError('stage');
   syncStageChoice();
+  closeMajorGuide();
   const suggested = state.homeMajor;
   state.homeMajor = null;
   updateMajorField(suggested || '');
@@ -180,6 +184,7 @@ function openStageOptions() {
 
 function updateMajorField(preferred = '') {
   const stage = byId('stage').value;
+  show('major-guide', stage === 'graduate');
   syncStageChoice();
   text('major-label', stage === 'university' ? 'تخصصك الجامعي' : stage === 'graduate' ? 'التخصص الذي تريد استكشافه' : 'التخصص');
   byId('major-input').placeholder = stage === 'graduate' ? 'حدد التخصص' : stage === 'university' ? 'حدد تخصصك' : 'اختر مرحلتك أولاً';
@@ -256,11 +261,11 @@ function chooseMajor(major) {
   byId('major-input').focus();
   closeMajorOptions();
 }
-async function api(path, body) {
+async function api(path, body, signal) {
   let response;
   try {
     response = await fetch(path, {
-      method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin',
+      method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', signal,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) })
     });
@@ -334,7 +339,10 @@ function view(name) {
   byId('experience-nav').classList.toggle('active', name === 'experience');
   byId('main-navigation').classList.remove('open');
   byId('nav-menu-toggle').setAttribute('aria-expanded', 'false');
-  if (name === 'experience') window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (name === 'experience') {
+    closeMajorGuide();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 function openHomeSection(id) {
   view('home');
@@ -817,6 +825,92 @@ byId('repair-session-button').addEventListener('click', async () => {
 byId('back-to-overview').addEventListener('click', () => {
   saveDraft(); state.orientationOpen = true; render(state.snapshot); view('experience');
 });
+function clearMajorRecommendation() {
+  state.majorGuideRequest?.abort();
+  state.majorGuideRequest = null;
+  state.recommendedMajor = null;
+  text('major-guide-status', '');
+  show('major-guide-result', false);
+  syncButtons();
+}
+
+function hideMajorGuideFollowUp() {
+  const followUp = byId('major-guide-follow-up');
+  followUp.hidden = true;
+  followUp.disabled = true;
+  for (const input of followUp.querySelectorAll('input')) input.checked = false;
+}
+
+function closeMajorGuide() {
+  hideMajorGuideFollowUp();
+  show('major-guide-form', false);
+  byId('major-guide-toggle').setAttribute('aria-expanded', 'false');
+  byId('major-guide-form').reset();
+  clearMajorRecommendation();
+}
+
+byId('major-guide-toggle').addEventListener('click', () => {
+  if (!byId('major-guide-form').hidden) {
+    closeMajorGuide();
+    return;
+  }
+  closeMajorOptions();
+  show('major-guide-form', true);
+  byId('major-guide-toggle').setAttribute('aria-expanded', 'true');
+  byId('major-guide-form').querySelector('input').focus();
+});
+
+byId('major-guide-form').addEventListener('change', event => {
+  if (!byId('major-guide-follow-up').contains(event.target)) hideMajorGuideFollowUp();
+  clearMajorRecommendation();
+});
+byId('major-guide-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (state.busy || state.majorGuideRequest || state.recommendedMajor || form.hidden ||
+      byId('stage').value !== 'graduate') return;
+  const answers = Object.fromEntries(new FormData(form));
+  const request = new AbortController();
+  state.majorGuideRequest = request;
+  text('major-guide-status', 'جارٍ إعداد الاقتراح…');
+  syncButtons();
+  try {
+    const result = await api('/api/major-recommendation', answers, request.signal);
+    if (state.majorGuideRequest !== request) return;
+    if (result.needsFollowUp === true && !answers.firstTry && !answers.curiosity) {
+      const followUp = byId('major-guide-follow-up');
+      followUp.disabled = false;
+      followUp.hidden = false;
+      text('major-guide-status', 'أجب عن السؤالين الإضافيين لمساعدتنا في اقتراح نقطة بداية.');
+      followUp.querySelector('input').focus();
+      return;
+    }
+    const major = state.catalog.find(option => option.slug === result.majorSlug);
+    if (!major || typeof result.reason !== 'string' || !result.reason.trim())
+      throw new Error('تعذر عرض الاقتراح الآن. اختر التخصص مباشرة أو أعد المحاولة.');
+    state.recommendedMajor = major;
+    text('major-guide-name', `جرّب أولًا: ${major.name}`);
+    text('major-guide-reason', result.reason);
+    show('major-guide-result', true);
+    text('major-guide-status', 'الاقتراح جاهز.');
+  } catch (error) {
+    if (state.majorGuideRequest === request) text('major-guide-status', error.message);
+  } finally {
+    if (state.majorGuideRequest === request) {
+      state.majorGuideRequest = null;
+      syncButtons();
+    }
+  }
+});
+
+byId('major-guide-use').addEventListener('click', () => {
+  const major = state.recommendedMajor;
+  if (!major || state.busy || byId('stage').value !== 'graduate') return;
+  closeMajorGuide();
+  chooseMajor(major.name);
+  byId('start-button').focus();
+});
+
 byId('stage').addEventListener('change', applyStageChange);
 byId('stage-trigger').addEventListener('click', () => {
   if (byId('stage-options').hidden) openStageOptions();

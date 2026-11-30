@@ -1,0 +1,252 @@
+diff --git a/src/Khudha/KhudhaAi.cs b/src/Khudha/KhudhaAi.cs
+index b2cc943..0113a1d 100644
+--- a/src/Khudha/KhudhaAi.cs
++++ b/src/Khudha/KhudhaAi.cs
+@@ -164,16 +164,27 @@ public sealed class KhudhaAi(IConfiguration configuration)
+     public async Task<MajorRecommendation> RecommendMajorAsync(MajorRecommendationInput input,
+         IReadOnlyList<MajorDefinition> majors, CancellationToken ct)
+     {
++        var canAskFollowUp = input.FirstTry is null && input.Curiosity is null;
++        const string clarification = "clarify";
++        var allowedChoices = majors.Select(m => m.Slug).ToList();
++        if (canAskFollowUp) allowedChoices.Add(clarification);
++        var decisionRules = canAskFollowUp
++            ? "If the answers provide no clear starting point, return majorSlug clarify and reason as an empty string. Khudha will ask two fixed follow-up questions."
++            : "This is the final round. If interests remain mixed, present the recommendation as a tentative first experience.";
+         var prompt = $"""
+             Help a secondary-school learner choose the FIRST major to try on Khudha.
+             Recommend one available major as a starting point for exploration.
+-            Explain the link to their choices in one short Arabic sentence, up to 200 characters.
+-            If answers are mixed or uncertain, say that briefly and suggest an entry point.
++            Explain the link to their choices in one short sentence in Modern Standard Arabic, up to 200 characters.
++            {decisionRules}
+             Never infer ability, promise outcomes, ask a follow-up, or claim this is a career assessment.
+             Activity choices: build = building a simple digital tool; organize = organizing a team project.
+             Problem choices: debug = finding why an app breaks; customers = finding what customers need.
+             Goal choices: technical = trying to build a technical solution; business = trying to plan a service.
+-            unsure means no preference for that question.
++            Learning choices: code = understanding how a short program works; pricing = understanding how a product's price is set.
++            Outcome choices: app = a tool that automates a repetitive task; service = a plan to improve a service.
++            FirstTry choices: prototype = trying a simple prototype; interviews = interviewing people to understand an issue.
++            Curiosity choices: systems = how digital systems work; market = how people choose between products.
++            unsure means no preference for that question; null means the follow-up question was not asked.
+             Available majors: {JsonSerializer.Serialize(majors.Select(m => new { m.Slug, m.Name, m.Summary }), Json)}
+             Learner choices: {JsonSerializer.Serialize(input, Json)}
+             """;
+@@ -182,7 +193,7 @@ public sealed class KhudhaAi(IConfiguration configuration)
+             type = "object",
+             properties = new
+             {
+-                majorSlug = new { type = "string", @enum = majors.Select(m => m.Slug).ToArray() },
++                majorSlug = new { type = "string", @enum = allowedChoices.ToArray() },
+                 reason = new { type = "string" }
+             },
+             required = new[] { "majorSlug", "reason" },
+@@ -190,11 +201,15 @@ public sealed class KhudhaAi(IConfiguration configuration)
+         };
+         var result = await GenerateAsync(prompt, schema, ct);
+         if (!result.TryGetProperty("majorSlug", out var slug) || slug.ValueKind != JsonValueKind.String ||
+-            !result.TryGetProperty("reason", out var reason) || reason.ValueKind != JsonValueKind.String ||
+-            !majors.Any(m => m.Slug == slug.GetString()) ||
+-            reason.GetString()?.Trim() is not { Length: > 0 and <= 200 } explanation)
++            !result.TryGetProperty("reason", out var reason) || reason.ValueKind != JsonValueKind.String)
+             throw new AiFailure("invalid_major_recommendation");
+-        return new MajorRecommendation(slug.GetString()!, explanation);
++        if (canAskFollowUp && slug.GetString() == clarification)
++            return new MajorRecommendation(true, null, null);
++
++        var explanation = reason.GetString()?.Trim();
++        if (!majors.Any(m => m.Slug == slug.GetString()) || explanation is not { Length: > 0 and <= 200 })
++            throw new AiFailure("invalid_major_recommendation");
++        return new MajorRecommendation(false, slug.GetString(), explanation);
+     }
+ 
+     internal static string ExplorationRules(string stageCode) => stageCode == "university"
+@@ -388,5 +403,6 @@ public sealed record TaskContent(string Title, string[] Instructions, string Del
+     string[] Criteria, string Hint, string Source = "ai", string? StarterCode = null);
+ public sealed record ReviewContent(string[] Strengths, string[] Improvements, string Hint, bool Completed);
+ 
+-public sealed record MajorRecommendationInput(string? Activity, string? Problem, string? Goal);
+-public sealed record MajorRecommendation(string MajorSlug, string Reason);
++public sealed record MajorRecommendationInput(string? Activity, string? Problem, string? Goal,
++    string? Learning, string? Outcome, string? FirstTry, string? Curiosity);
++public sealed record MajorRecommendation(bool NeedsFollowUp, string? MajorSlug, string? Reason);
+diff --git a/src/Khudha/Program.cs b/src/Khudha/Program.cs
+index c112c8d..32b5a05 100644
+--- a/src/Khudha/Program.cs
++++ b/src/Khudha/Program.cs
+@@ -53,8 +53,15 @@ app.MapPost("/api/major-recommendation", async (MajorRecommendationInput input,
+ {
+     if (input.Activity is not ("build" or "organize" or "unsure") ||
+         input.Problem is not ("debug" or "customers" or "unsure") ||
+-        input.Goal is not ("technical" or "business" or "unsure"))
+-        return Results.BadRequest(new { error = "أجب عن الأسئلة الثلاثة للحصول على اقتراح." });
++        input.Goal is not ("technical" or "business" or "unsure") ||
++        input.Learning is not ("code" or "pricing" or "unsure") ||
++        input.Outcome is not ("app" or "service" or "unsure"))
++        return Results.BadRequest(new { error = "أجب عن الأسئلة الخمسة للمتابعة." });
++
++    if ((input.FirstTry is not null || input.Curiosity is not null) &&
++        (input.FirstTry is not ("prototype" or "interviews" or "unsure") ||
++         input.Curiosity is not ("systems" or "market" or "unsure")))
++        return Results.BadRequest(new { error = "أجب عن السؤالين الإضافيين للمتابعة." });
+ 
+     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(h.RequestAborted);
+     deadline.CancelAfter(TimeSpan.FromSeconds(15));
+@@ -65,7 +72,7 @@ app.MapPost("/api/major-recommendation", async (MajorRecommendationInput input,
+     catch (Exception error) when (!h.RequestAborted.IsCancellationRequested &&
+         (error is AiFailure || error is OperationCanceledException))
+     {
+-        return Results.Json(new { error = "تعذر عرض الاقتراح الآن. جرّب مرة ثانية أو اختر التخصص مباشرة." },
++        return Results.Json(new { error = "تعذّر عرض الاقتراح الآن. أعد المحاولة أو اختر التخصص مباشرة." },
+             statusCode: 503);
+     }
+ });
+diff --git a/src/Khudha/wwwroot/app.js b/src/Khudha/wwwroot/app.js
+index 5167e5d..9af3df8 100644
+--- a/src/Khudha/wwwroot/app.js
++++ b/src/Khudha/wwwroot/app.js
+@@ -834,7 +834,15 @@ function clearMajorRecommendation() {
+   syncButtons();
+ }
+ 
++function hideMajorGuideFollowUp() {
++  const followUp = byId('major-guide-follow-up');
++  followUp.hidden = true;
++  followUp.disabled = true;
++  for (const input of followUp.querySelectorAll('input')) input.checked = false;
++}
++
+ function closeMajorGuide() {
++  hideMajorGuideFollowUp();
+   show('major-guide-form', false);
+   byId('major-guide-toggle').setAttribute('aria-expanded', 'false');
+   byId('major-guide-form').reset();
+@@ -852,7 +860,10 @@ byId('major-guide-toggle').addEventListener('click', () => {
+   byId('major-guide-form').querySelector('input').focus();
+ });
+ 
+-byId('major-guide-form').addEventListener('change', clearMajorRecommendation);
++byId('major-guide-form').addEventListener('change', event => {
++  if (!byId('major-guide-follow-up').contains(event.target)) hideMajorGuideFollowUp();
++  clearMajorRecommendation();
++});
+ byId('major-guide-form').addEventListener('submit', async event => {
+   event.preventDefault();
+   const form = event.currentTarget;
+@@ -861,11 +872,19 @@ byId('major-guide-form').addEventListener('submit', async event => {
+   const answers = Object.fromEntries(new FormData(form));
+   const request = new AbortController();
+   state.majorGuideRequest = request;
+-  text('major-guide-status', 'نجهّز لك اقتراح…');
++  text('major-guide-status', 'جارٍ إعداد الاقتراح…');
+   syncButtons();
+   try {
+     const result = await api('/api/major-recommendation', answers, request.signal);
+     if (state.majorGuideRequest !== request) return;
++    if (result.needsFollowUp === true && !answers.firstTry && !answers.curiosity) {
++      const followUp = byId('major-guide-follow-up');
++      followUp.disabled = false;
++      followUp.hidden = false;
++      text('major-guide-status', 'أجب عن السؤالين الإضافيين لمساعدتنا في اقتراح نقطة بداية.');
++      followUp.querySelector('input').focus();
++      return;
++    }
+     const major = state.catalog.find(option => option.slug === result.majorSlug);
+     if (!major || typeof result.reason !== 'string' || !result.reason.trim())
+       throw new Error('تعذر عرض الاقتراح الآن. اختر التخصص مباشرة أو أعد المحاولة.');
+@@ -873,7 +892,7 @@ byId('major-guide-form').addEventListener('submit', async event => {
+     text('major-guide-name', `جرّب أولًا: ${major.name}`);
+     text('major-guide-reason', result.reason);
+     show('major-guide-result', true);
+-    text('major-guide-status', 'اقتراحك جاهز.');
++    text('major-guide-status', 'الاقتراح جاهز.');
+   } catch (error) {
+     if (state.majorGuideRequest === request) text('major-guide-status', error.message);
+   } finally {
+diff --git a/src/Khudha/wwwroot/index.html b/src/Khudha/wwwroot/index.html
+index b6d46eb..8e4621d 100644
+--- a/src/Khudha/wwwroot/index.html
++++ b/src/Khudha/wwwroot/index.html
+@@ -5,11 +5,11 @@
+   <meta name="viewport" content="width=device-width,initial-scale=1">
+   <meta name="theme-color" content="#f7f6f9">
+   <title>خُضها | اكتشف مستقبلك بالتجربة</title>
+-  <link rel="stylesheet" href="/styles.css?v=major-guide-1">
++  <link rel="stylesheet" href="/styles.css?v=major-guide-3">
+   <script src="/robot-maze.js?v=robot-arabic-natural-v4" defer></script>
+   <script src="/detective-lab.js?v=detective-lab-1" defer></script>
+   <script src="/python-intro.js?v=python-real-v5" defer></script>
+-  <script src="/app.js?v=major-guide-1" defer></script>
++  <script src="/app.js?v=major-guide-3" defer></script>
+ </head>
+ <body>
+   <a class="skip" href="#main">انتقل إلى المحتوى</a>
+@@ -59,26 +59,53 @@
+         </form>
+         <div id="major-guide" class="major-guide" hidden>
+           <button id="major-guide-toggle" type="button" class="button secondary"
+-                  aria-expanded="false" aria-controls="major-guide-form">ساعدني أختار</button>
++                  aria-expanded="false" aria-controls="major-guide-form">ساعدني في الاختيار</button>
+           <form id="major-guide-form" hidden>
+-            <p class="muted">جاوب على 3 أسئلة قصيرة عشان نقترح عليك تخصص تجربه أول.</p>
++            <p class="muted">أجب عن خمسة أسئلة قصيرة. قد يظهر سؤالان إضافيان إذا احتجنا إلى مزيد من التوضيح.</p>
+             <fieldset>
+-              <legend>1. أي نشاط يحمّسك أكثر؟</legend>
+-              <label><input type="radio" name="activity" value="build" required> أبني أداة رقمية بسيطة</label>
+-              <label><input type="radio" name="activity" value="organize"> أنظّم مشروع مع فريق</label>
+-              <label><input type="radio" name="activity" value="unsure"> لسه ما أدري</label>
++              <legend>1. أيّ نشاط يثير اهتمامك أكثر؟</legend>
++              <label><input type="radio" name="activity" value="build" required> بناء أداة رقمية بسيطة</label>
++              <label><input type="radio" name="activity" value="organize"> تنظيم مشروع مع فريق</label>
++              <label><input type="radio" name="activity" value="unsure"> لا أعرف بعد</label>
+             </fieldset>
+             <fieldset>
+-              <legend>2. أي مشكلة تفضّل تحلها؟</legend>
+-              <label><input type="radio" name="problem" value="debug" required> أعرف ليش تطبيق ما يشتغل</label>
+-              <label><input type="radio" name="problem" value="customers"> أعرف ليش الناس ما يستخدمون خدمة</label>
+-              <label><input type="radio" name="problem" value="unsure"> لسه ما أدري</label>
++              <legend>2. أيّ مشكلة تفضّل حلّها؟</legend>
++              <label><input type="radio" name="problem" value="debug" required> معرفة سبب تعطّل تطبيق</label>
++              <label><input type="radio" name="problem" value="customers"> معرفة سبب عزوف الناس عن استخدام خدمة</label>
++              <label><input type="radio" name="problem" value="unsure"> لا أعرف بعد</label>
+             </fieldset>
+             <fieldset>
+-              <legend>3. وش ودّك تجرّب أول؟</legend>
+-              <label><input type="radio" name="goal" value="technical" required> أبني حل تقني</label>
+-              <label><input type="radio" name="goal" value="business"> أخطّط لخدمة تلبي احتياج الناس</label>
+-              <label><input type="radio" name="goal" value="unsure"> لسه ما أدري</label>
++              <legend>3. ما الذي تودّ تجربته أولًا؟</legend>
++              <label><input type="radio" name="goal" value="technical" required> بناء حلّ تقني</label>
++              <label><input type="radio" name="goal" value="business"> التخطيط لخدمة تلبّي احتياجات الناس</label>
++              <label><input type="radio" name="goal" value="unsure"> لا أعرف بعد</label>
++            </fieldset>
++            <fieldset>
++              <legend>4. ما الذي تفضّل تعلّمه؟</legend>
++              <label><input type="radio" name="learning" value="code" required> كيف يعمل برنامج قصير</label>
++              <label><input type="radio" name="learning" value="pricing"> كيف يُحدَّد سعر منتج</label>
++              <label><input type="radio" name="learning" value="unsure"> لا أعرف بعد</label>
++            </fieldset>
++            <fieldset>
++              <legend>5. ما النتيجة التي تودّ رؤيتها في نهاية التجربة؟</legend>
++              <label><input type="radio" name="outcome" value="app" required> أداة تختصر مهمة متكررة</label>
++              <label><input type="radio" name="outcome" value="service"> خطة تحسّن خدمة</label>
++              <label><input type="radio" name="outcome" value="unsure"> لا أعرف بعد</label>
++            </fieldset>
++            <fieldset id="major-guide-follow-up" hidden disabled>
++              <legend>سؤالان للتوضيح</legend>
++              <fieldset>
++                <legend>6. إذا واجهت مشكلة في المدرسة، فكيف تبدأ حلّها؟</legend>
++                <label><input type="radio" name="firstTry" value="prototype" required> أجرّب نموذجًا أوليًا للحلّ</label>
++                <label><input type="radio" name="firstTry" value="interviews"> أستمع إلى من يواجهون المشكلة</label>
++                <label><input type="radio" name="firstTry" value="unsure"> لا أعرف بعد</label>
++              </fieldset>
++              <fieldset>
++                <legend>7. أيّ موضوع يثير فضولك أكثر؟</legend>
++                <label><input type="radio" name="curiosity" value="systems" required> كيف تعمل الأنظمة الرقمية</label>
++                <label><input type="radio" name="curiosity" value="market"> كيف يختار الناس بين المنتجات</label>
++                <label><input type="radio" name="curiosity" value="unsure"> لا أعرف بعد</label>
++              </fieldset>
+             </fieldset>
+             <button id="major-guide-submit" class="button primary" type="submit">اعرض الاقتراح</button>
+             <p id="major-guide-status" class="muted" role="status"></p>
