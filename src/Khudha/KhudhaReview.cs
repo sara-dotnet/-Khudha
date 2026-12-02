@@ -17,6 +17,62 @@ internal static class KhudhaReview
     // A changed/legacy criterion is reviewed as one whole criterion, not silently ignored.
     private static readonly Dictionary<string, PreparedReviewPart[]> Prepared = new(StringComparer.Ordinal)
     {
+        ["يذكر اختياراته لعنوان الملصق ولوحة ألوانه وحجم النص."] = [new("يذكر اختياراته لعنوان الملصق ولوحة ألوانه وحجم النص.", "وضّحت أثر اختياراتك في الملصق.")],
+        ["يشرح كيف ساعدت اختياراته على وضوح عنوان المعرض أو موعده."] = [new("يشرح كيف ساعدت اختياراته على وضوح عنوان المعرض أو موعده.", "وضّحت أثر اختياراتك في الملصق.")],
+        ["يصف المتعلم إجراءه في مهمة «اكتشف ما يحتاجه الزبائن» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «اكتشف ما يحتاجه الزبائن» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «اكتشف ما يحتاجه الزبائن»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «اكتشف ما يحتاجه الزبائن».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «جهّز متجرًا بميزانية محدودة» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «جهّز متجرًا بميزانية محدودة» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «جهّز متجرًا بميزانية محدودة»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «جهّز متجرًا بميزانية محدودة».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «حسّن العرض» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «حسّن العرض» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «حسّن العرض»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «حسّن العرض».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «افحص السجل المكرر» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «افحص السجل المكرر» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «افحص السجل المكرر»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «افحص السجل المكرر».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «نظّف جدول الزيارات» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «نظّف جدول الزيارات» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «نظّف جدول الزيارات»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «نظّف جدول الزيارات».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «اختر البوابة التي تحتاج دعمًا» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «اختر البوابة التي تحتاج دعمًا» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «اختر البوابة التي تحتاج دعمًا»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «اختر البوابة التي تحتاج دعمًا».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «اكتب دعوة للحجز» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «اكتب دعوة للحجز» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «اكتب دعوة للحجز»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «اكتب دعوة للحجز».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «اختبر قناة الإعلان» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «اختبر قناة الإعلان» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «اختبر قناة الإعلان»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «اختبر قناة الإعلان».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «خطّط لحملة الافتتاح» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «خطّط لحملة الافتتاح» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «خطّط لحملة الافتتاح»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «خطّط لحملة الافتتاح».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «راقب محطة الاختناق» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «راقب محطة الاختناق» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «راقب محطة الاختناق»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «راقب محطة الاختناق».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «انقل موظفًا» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «انقل موظفًا» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «انقل موظفًا»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «انقل موظفًا».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «شغّل وردية الذروة» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «شغّل وردية الذروة» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «شغّل وردية الذروة»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «شغّل وردية الذروة».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «سمِّ زر الحجز» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «سمِّ زر الحجز» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «سمِّ زر الحجز»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «سمِّ زر الحجز».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «اضبط التحقق من الاسم» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «اضبط التحقق من الاسم» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «اضبط التحقق من الاسم»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «اضبط التحقق من الاسم».", "قدّمت دليلًا من تجربتك.")],
+        ["يصف المتعلم إجراءه في مهمة «اختبر رحلة الحجز» بوضوح."] = [new("يصف المتعلم إجراءه في مهمة «اختبر رحلة الحجز» بوضوح.", "قدّمت دليلًا من تجربتك.")],
+        ["يدعم المتعلم قراره بنتيجة محددة في مهمة «اختبر رحلة الحجز»."] = [new("يدعم المتعلم قراره بنتيجة محددة في مهمة «اختبر رحلة الحجز».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «اختر نبرة الصورة»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «اختر نبرة الصورة».", "قدّمت دليلًا من تجربتك.")],
+        ["تفسير أثر القرار على معرض الزهور بملاحظة محددة من المعاينة."] = [new("تفسير أثر القرار على معرض الزهور بملاحظة محددة من المعاينة.", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «حرّر عنوان الملصق»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «حرّر عنوان الملصق».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «جهّز نسخة الجوال»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «جهّز نسخة الجوال».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «حدّد لون الهوية»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «حدّد لون الهوية».", "قدّمت دليلًا من تجربتك.")],
+        ["تفسير أثر القرار على علامة المشتل بملاحظة محددة من المعاينة."] = [new("تفسير أثر القرار على علامة المشتل بملاحظة محددة من المعاينة.", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «ابنِ علامة المشتل»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «ابنِ علامة المشتل».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «طبّق الهوية على لافتة»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «طبّق الهوية على لافتة».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «اضبط صورة الغلاف»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «اضبط صورة الغلاف».", "قدّمت دليلًا من تجربتك.")],
+        ["تفسير أثر القرار على دليل الزهور بملاحظة محددة من المعاينة."] = [new("تفسير أثر القرار على دليل الزهور بملاحظة محددة من المعاينة.", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «حرّر عنوان الصفحة»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «حرّر عنوان الصفحة».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «أخرج صفحة الدليل»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «أخرج صفحة الدليل».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «افتح مدخل الجناح»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «افتح مدخل الجناح».", "قدّمت دليلًا من تجربتك.")],
+        ["تفسير أثر القرار على جناح المعرض بملاحظة محددة من المعاينة."] = [new("تفسير أثر القرار على جناح المعرض بملاحظة محددة من المعاينة.", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «وزّع طاولة العرض»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «وزّع طاولة العرض».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «اختبر مسار الزائر»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «اختبر مسار الزائر».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «اختر مكان المقعد»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «اختر مكان المقعد».", "قدّمت دليلًا من تجربتك.")],
+        ["تفسير أثر القرار على ركن القراءة بملاحظة محددة من المعاينة."] = [new("تفسير أثر القرار على ركن القراءة بملاحظة محددة من المعاينة.", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «قرّب رف الكتب»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «قرّب رف الكتب».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «اختبر حركة القارئ»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «اختبر حركة القارئ».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «ضع محطة الدراجات»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «ضع محطة الدراجات».", "قدّمت دليلًا من تجربتك.")],
+        ["تفسير أثر القرار على ساحة الحي بملاحظة محددة من المعاينة."] = [new("تفسير أثر القرار على ساحة الحي بملاحظة محددة من المعاينة.", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «وزّع مقعد الانتظار»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «وزّع مقعد الانتظار».", "قدّمت دليلًا من تجربتك.")],
+        ["وصف قرار عملي اتخذته أثناء مهمة «ارسم طريق المشاة»."] = [new("وصف قرار عملي اتخذته أثناء مهمة «ارسم طريق المشاة».", "قدّمت دليلًا من تجربتك.")],
         ["تحديد سعر الكتاب والكمية كمدخلات، وإجمالي قيمة الطلب كمخرج."] =
         [
             new("حدد سعر الكتاب كمدخل للبرنامج.", "حددت سعر الكتاب كمدخل.", true),
@@ -221,7 +277,7 @@ internal static class KhudhaReview
         {
             var text = task.Criteria[criterion];
             var parts = Prepared.TryGetValue(text, out var known) ? known
-                : new[] { new PreparedReviewPart(text, "استوفيت المعيار: " + text) };
+                : new[] { new PreparedReviewPart(text, "", false) };
             for (var part = 0; part < parts.Length; part++)
                 requirements.Add(new ReviewRequirement($"c{criterion + 1}p{part + 1}", criterion + 1,
                     parts[part].Requirement, parts[part].Strength, parts[part].AwardStrength));
@@ -254,7 +310,7 @@ internal static class KhudhaReview
         return result.ToArray();
     }
 
-    internal static object Schema(ReviewRequirement[] requirements, ReviewEvidence[] evidence)
+    internal static object Schema(ReviewRequirement[] requirements, ReviewEvidence[] evidence, bool detailed = false)
     {
         if (evidence.Length == 0) throw new AiFailure("empty_review_submission");
         var text = new { type = "string" };
@@ -270,11 +326,12 @@ internal static class KhudhaReview
                     items = new
                     {
                         type = "object", additionalProperties = false,
-                        required = new[] { "id", "met", "evidence" },
+                        required = detailed ? new[] { "id", "met", "evidence", "feedback" } : new[] { "id", "met", "evidence" },
                         properties = new Dictionary<string, object>
                         {
                             ["id"] = new { type = "string", @enum = requirements.Select(p => p.Id).ToArray() },
                             ["met"] = new { type = "boolean" },
+                            ["feedback"] = text,
                             ["evidence"] = new { type = "array", items = new
                             {
                                 type = "string", @enum = evidence.Select(p => p.Id).ToArray()
@@ -289,9 +346,10 @@ internal static class KhudhaReview
 
     // Only the server computes completion and writes the displayed achievements.
     // References prove their source, not their semantic correctness: the latter still needs AI testing.
-    internal static ReviewContent Assemble(TaskContent task, string submission, JsonElement result)
+    internal static ReviewContent Assemble(TaskContent task, string submission, JsonElement result,
+        ReviewRequirement[]? scopedRequirements = null, bool detailed = false)
     {
-        var requirements = Requirements(task);
+        var requirements = scopedRequirements ?? Requirements(task);
         if (!HasKeys(result, "checks", "hint") ||
             !result.TryGetProperty("checks", out var checks) || checks.ValueKind != JsonValueKind.Array ||
             checks.GetArrayLength() != requirements.Length ||
@@ -301,10 +359,11 @@ internal static class KhudhaReview
 
         var expected = requirements.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
         var assessed = new Dictionary<string, bool>(StringComparer.Ordinal);
-        var currentEvidence = Evidence(submission).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        var currentEvidence = Evidence(submission).ToDictionary(p => p.Id, p => p.Text, StringComparer.Ordinal);
+        var details = new Dictionary<string, (string[] Evidence, string Feedback)>(StringComparer.Ordinal);
         foreach (var check in checks.EnumerateArray())
         {
-            if (!HasKeys(check, "id", "met", "evidence") ||
+            if (!(detailed ? HasKeys(check, "id", "met", "evidence", "feedback") : HasKeys(check, "id", "met", "evidence")) ||
                 !check.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String ||
                 !expected.Contains(id.GetString()!) ||
                 !check.TryGetProperty("met", out var met) ||
@@ -317,7 +376,7 @@ internal static class KhudhaReview
                 if (item.ValueKind != JsonValueKind.String || !KhudhaAi.ValidText(item.GetString()))
                     throw new AiFailure("invalid_review_evidence");
                 var reference = item.GetString()!;
-                if (!currentEvidence.Contains(reference))
+                if (!currentEvidence.ContainsKey(reference))
                     throw new AiFailure("unknown_review_evidence_reference");
                 if (!references.Add(reference))
                     throw new AiFailure("duplicate_review_evidence_reference");
@@ -326,13 +385,30 @@ internal static class KhudhaReview
                 throw new AiFailure("missing_review_evidence");
             if (!assessed.TryAdd(id.GetString()!, met.GetBoolean()))
                 throw new AiFailure("duplicate_review_check");
+            if (detailed)
+            {
+                var comment = check.GetProperty("feedback");
+                if (comment.ValueKind != JsonValueKind.String || !KhudhaAi.ValidText(comment.GetString()) ||
+                    comment.GetString()!.Length > 600)
+                    throw new AiFailure("invalid_review_feedback");
+                details.Add(id.GetString()!, (references.Select(reference => currentEvidence[reference]).ToArray(),
+                    comment.GetString()!));
+            }
         }
 
         var strengths = requirements.Where(p => assessed[p.Id] && p.AwardStrength)
             .Select(p => p.Strength).Distinct(StringComparer.Ordinal).ToArray();
         var improvements = requirements.Where(p => !assessed[p.Id])
             .Select(p => p.Requirement).Distinct(StringComparer.Ordinal).ToArray();
-        return new ReviewContent(strengths, improvements, hint.GetString()!, improvements.Length == 0);
+        var results = detailed ? requirements.GroupBy(p => p.Criterion).Select(group =>
+        {
+            var parts = group.ToArray();
+            var excerpts = parts.SelectMany(p => details[p.Id].Evidence).Distinct().ToArray();
+            return new CriterionResult(group.Key, task.Criteria[group.Key - 1],
+                parts.All(p => assessed[p.Id]) ? "met" : excerpts.Length == 0 ? "missing" : "needs-improvement",
+                excerpts, string.Join(" ", parts.Select(p => details[p.Id].Feedback).Distinct()));
+        }).ToArray() : null;
+        return new ReviewContent(strengths, improvements, hint.GetString()!, improvements.Length == 0, results);
     }
 
     private static string NormalizeWhitespace(string text) => Regex.Replace(text, @"\s+", " ").Trim();

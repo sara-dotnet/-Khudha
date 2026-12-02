@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقدم | خُضها</title>
+<link rel="stylesheet" href="/styles.css?v=high-2">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --paper: #ffffff;
+  --panel: #f5f5f5;
+  --ink: #171717;
+  --muted: #595959;
+  --line: #d7d7d7;
+  --purple: #7953b6;
+  --soft: #eee7f6;
+  --secondary: #737373;
+  --track: #eaeaea;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.65 "Segoe UI", Tahoma, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.08rem; }
+a { color: inherit; }
+button, select, input, textarea { font: inherit; }
+button, select, .interest input, textarea {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+  color: var(--ink);
+  min-height: 44px;
+  padding: .55rem .8rem;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--purple); }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+.brand { display: flex; gap: 9px; align-items: center; font-size: 1.4rem; font-weight: 750; }
+.tag { color: var(--purple); font-size: .87rem; font-weight: 650; }
+main { padding-block: 32px 64px; }
+.hero { min-height: 145px; padding-block: 6px 24px; }
+.hero h1 { font-size: clamp(3.1rem, 8vw, 5rem); line-height: 1.05; margin-bottom: 12px; }
+.hero p, .muted, small { color: var(--muted); }
+.hero label { display: grid; gap: 6px; color: var(--muted); font-size: .92rem; }
+.hero select { min-width: 224px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.stat, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: clamp(16px, 2.6vw, 26px); min-width: 0; }
+.stat { display: flex; align-items: center; gap: .75rem; padding-block: 13px; }
+.stat b { color: var(--purple); font-size: clamp(1.5rem, 3vw, 2.15rem); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); }
+.grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+.compare { margin-bottom: 24px; }
+.compare-head { align-items: start; }
+.compare-head p { margin-top: 4px; }
+.compare-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0 20px; }
+.compare-option { display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; min-height: 42px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.compare-option:has(input:checked) { background: var(--soft); border-color: var(--purple); }
+.compare-option input { accent-color: var(--purple); width: 17px; height: 17px; margin: 0; }
+.metric-options { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.metric-options button { font-size: .88rem; color: var(--muted); }
+.metric-options [aria-pressed="true"] { color: var(--paper); background: var(--purple); border-color: var(--purple); font-weight: 700; }
+.chart-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: clamp(13px, 2.5vw, 23px); margin-top: 12px; }
+.chart-title { margin-bottom: 15px; }
+.chart-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+.chart-detail { background: var(--panel); border-radius: 9px; padding: 12px; overflow-wrap: anywhere; }
+.chart-detail dl { margin: 7px 0 0; }
+.chart-detail dt { color: var(--muted); font-size: .83rem; }
+.chart-detail dd { margin: 0 0 8px; }
+progress { display: block; width: 100%; height: 9px; margin-top: 8px; accent-color: var(--purple); }
+.task-list { list-style: none; margin: 1rem 0; padding: 0; }
+.task-list li { padding: .65rem 0; border-top: 1px solid var(--line); }
+.task-list p { font-size: .92rem; }
+.status { font-weight: 650; font-size: .85rem; }
+.done { color: var(--purple); } .active { color: var(--ink); } .waiting { color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 650; padding: 0; margin-bottom: .55rem; }
+.interest { display: grid; gap: .75rem; }
+.interest label { display: grid; gap: 4px; }
+.interest input, .interest select { width: 100%; }
+.chat { border-top: 2px solid var(--purple); }
+.chat-count, .chat-status { color: var(--muted); }
+.chat-count { margin-top: 12px; }
+.chat-count, .quiet { font-size: .88rem; }
+.chat-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; margin-top: 10px; }
+.chat-form textarea { min-width: 0; resize: vertical; }
+.messages { margin-top: 12px; max-height: 430px; overflow: auto; display: grid; gap: 8px; }
+.message, .recommendation { padding: .65rem .8rem; background: var(--panel); border-radius: 10px; overflow-wrap: anywhere; }
+.message.you { background: var(--soft); margin-inline-start: 20px; }
+.choices { display: grid; gap: 8px; margin-block: 10px; }
+.main-action { background: var(--purple); border-color: var(--purple); color: var(--paper); font-weight: 700; }
+.main-action:hover { background: #68449f; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .wrap { width: calc(100% - 24px); }
+  .stats { gap: 6px; }
+  .stat { display: block; padding: 8px; }
+  .stat span { display: block; font-size: .78rem; }
+}
+:root {
+  --bg: #f6f6f7;
+  --ink: #18181a;
+  --purple: #7953b6;
+  --soft: #eee7f6;
+  --purple-ink: #563582;
+  --line: #e4e4e7;
+}
+html { scroll-behavior: smooth; }
+body { display:block; min-height:100vh; }
+main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
+.save-progress {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  min-height:46px; padding:10px 21px; border-radius:30px;
+  background:var(--purple); color:white; text-decoration:none; font-weight:700;
+  box-shadow:0 5px 15px #7953b633; white-space:nowrap;
+}
+.save-progress:hover { background:#68449f; }
+.save-progress .save-arrow { font-size:1.2rem; line-height:1; }
+.hero { position: relative; isolation: isolate; min-height: 175px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 26px 30px; overflow: hidden; }
+.hero::after { position: absolute; z-index: -1; content: ""; width: 190px; height: 190px; inset-inline-end: -26px; inset-block-start: -76px; border: 1px solid #d9cce9; border-radius: 50%; box-shadow: 0 0 0 22px #f3edf8, 0 0 0 23px #e6dbee, 0 0 0 45px #f9f6fb, 0 0 0 46px #eee7f6; pointer-events: none; }
+.hero h1 { font-size: clamp(2.65rem, 5vw, 4.1rem); margin-bottom: 7px; }
+.hero p { max-width: 30ch; }
+.hero label { margin-block-start: auto; }
+.hero select { background: #fff; border-color: #d8d8dd; }
+.stats { margin: 12px 0 22px; gap: 12px; }
+.stat { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; border-radius: 13px; padding: 12px 16px; }
+.stat b { color: var(--ink); line-height: 1.15; }
+.stat:first-child b { color: var(--purple-ink); }
+.stat span { font-size: .88rem; }
+.compare { padding: 0; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px #18181a08; }
+.compare-head { padding: 18px 22px; border-bottom: 1px solid var(--line); align-items: center; }
+.compare-head .tag { background: var(--soft); color: var(--purple-ink); border-radius: 100px; padding: 5px 11px; }
+.compare-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+.compare-controls { background: #fafafa; border-inline-end: 1px solid var(--line); padding: 17px 14px; }
+.control-label { color: var(--muted); font-weight: 650; font-size: .82rem; }
+.compare-options { margin: 8px 0 16px; display: grid; gap: 5px; }
+.compare-option { min-height: 38px; padding: 5px 8px; font-size: .89rem; background: #fff; }
+.compare-option:has(input:checked) { border-color: #d3c0e8; }
+.metric-options { border: 0; display: grid; padding-top: 7px; gap: 3px; }
+.metric-options button { text-align: start; background: transparent; min-height: 35px; border-color: transparent; padding: 4px 8px; }
+.metric-options button:hover { border-color: var(--line); }
+.metric-options [aria-pressed="true"] { color: var(--purple-ink); background: var(--soft); border-color: transparent; }
+.chart-panel { margin: 0; padding: 18px 22px 20px; border: 0; border-radius: 0; background: #fff; min-width: 0; }
+.chart-title { font-size: 1.22rem; margin-bottom: 12px; }
+.plot-scroll { overflow-x: auto; padding-bottom: 3px; }
+.plot { --plot-height: 176px; position: relative; padding-inline-start: 42px; padding-block-start: 27px; }
+.plot-lines { position: absolute; inset: 27px 42px auto 0; height: var(--plot-height); pointer-events: none; }
+.plot-line { position: absolute; border-bottom: 1px dashed #e3e3e7; width: 100%; }
+.plot-line:first-child { border-bottom-style: solid; }
+.plot-line span { position: absolute; inset-inline-end: calc(100% + 7px); transform: translateY(-50%); font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.plot-columns { display: grid; grid-template-columns: repeat(var(--series), minmax(0, 1fr)); position: relative; }
+.plot-column { display: grid; grid-template-rows: var(--plot-height) auto auto; align-items: start; text-align: center; min-width: 0; padding-inline: 5px; }
+.plot-track { grid-row: 1; grid-column: 1; height: var(--plot-height); display: flex; justify-content: center; align-items: end; }
+.plot-bar { position: relative; width: min(75px, 70%); min-height: 2px; border-radius: 8px 8px 1px 1px; background: var(--purple); }
+.plot-column:nth-child(even) .plot-bar { background: #62626a; }
+.plot-value { position: absolute; inset-block-end: calc(100% + 4px); inset-inline-start: 50%; transform: translateX(50%); color: var(--ink); font-weight: 750; white-space: nowrap; font-size: .94rem; }
+.plot-value-empty { color: var(--muted); font-size: .8rem; align-self: center; }
+.plot-name { grid-row: 2; grid-column: 1; display: block; margin-top: 9px; overflow-wrap: anywhere; font-size: .92rem; }
+.plot-caption { grid-row: 3; grid-column: 1; color: var(--muted); font-size: .8rem; display: block; overflow-wrap: anywhere; }
+.grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.grid > section { scroll-margin-top: 14px; }
+.chat { border-top: 1px solid var(--line); }
+#experiences .card { padding: 17px; }
+@media (max-width: 1060px) {
+  main.wrap { width: calc(100% - 36px); }
+  .compare-layout { grid-template-columns: 176px minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+  body { display: block; }
+  .brand { font-size: 1.3rem; }
+  .brand-mark { width: 27px; height: 27px; font-size: 1rem; border-radius: 7px; }
+}
+@media (max-width: 560px) {
+  main.wrap { width: calc(100% - 22px); padding-top: 12px; }
+  .hero { padding: 17px; min-height: auto; }
+  .hero label, .hero select { width: 100%; min-width: 0; }
+  .stats { gap: 6px; }
+  .stat { display: block; padding: 8px; }
+  .stat span { font-size: .74rem; }
+  .compare-layout { display: block; }
+  .compare-controls { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .compare-options, .metric-options { display: flex; flex-wrap: wrap; }
+  .compare-head, .chart-panel { padding-inline: 13px; }
+  .plot { --plot-height: 155px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+<link rel="stylesheet" href="/home-refinement.css?v=1">
+<link rel="stylesheet" href="/auth.css?v=5">
+<link rel="stylesheet" href="/home-feature.css?v=4">
+</head>
+<body>
+<header class="site-header khudha-home-header"><div class="wrap nav">
+  <div class="nav-main">
+    <a class="brand" href="/#home" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark"><span>خ</span></span><span class="brandname">خُضها</span><span class="branden">KHODHA</span></a>
+    <nav class="navlinks" aria-label="التنقل الرئيسي">
+      <a class="nav-link" href="/#home">الرئيسية</a>
+      <a class="nav-link" href="/#my-experience">تجربتي</a>
+      <a class="nav-link active" href="/progress/" aria-current="page">تقدم</a>
+    </nav>
+  </div>
+  <div id="progress-nav-actions" class="nav-actions"><a id="progress-auth-link" class="auth-nav" href="/?account=login">تسجيل</a></div>
+</div></header>
+<p id="progress-status" class="wrap" role="status">جارٍ تحميل تقدمك…</p>
+<main class="wrap" hidden>
+  <section class="hero split">
+    <div><h1>تقدم</h1><p>إنجازك واهتماماتك بعد كل تجربة.</p></div>
+    <label>المرحلة الدراسية
+      <select id="stage"><option value="school">ثانوي أو خريج ثانوي</option><option value="university">جامعي أو خريج جامعة</option></select>
+    </label>
+  </section>
+  <section class="stats" id="stats" aria-label="ملخص الإنجاز"></section>
+  <section class="card compare" id="comparison" aria-labelledby="compare-heading">
+    <div class="split compare-head">
+      <div><h2 id="compare-heading">قارن تجاربك</h2><p class="muted">قارن أكثر من تخصص أو مسار.</p></div>
+      <span id="selection-count" class="tag" aria-live="polite"></span>
+    </div>
+    <div class="compare-layout">
+      <div class="compare-controls">
+        <p class="control-label" id="compare-options-label">التجارب</p>
+        <div id="compare-options" class="compare-options" role="group" aria-labelledby="compare-options-label"></div>
+        <p class="control-label" id="metric-options-label">مقياس المقارنة</p>
+        <div id="metric-options" class="metric-options" role="group" aria-labelledby="metric-options-label"></div>
+      </div>
+      <div id="chart" class="chart-panel" aria-live="polite"></div>
+    </div>
+  </section>
+  <div class="grid">
+    <section aria-labelledby="experiences-heading" class="stack"><h2 id="experiences-heading">التجارب والمهام</h2><div id="experiences" class="stack"></div></section>
+    <section id="interests" class="card chat" aria-labelledby="chat-heading">
+      <div class="split"><h2 id="chat-heading">أي الأنشطة تناسب اهتماماتك؟</h2><div class="split"><button id="suggest-button" class="main-action" type="button">اعرض اقتراحاتي</button><button id="restart" class="quiet" type="button">ابدأ من جديد</button></div></div>
+      <p class="chat-count" id="chat-count" aria-live="polite">الأسئلة 0 من 20</p>
+      <div id="messages" class="messages" role="log" aria-label="المحادثة"></div>
+      <form id="chat-form" class="chat-form">
+        <label class="sr-only" for="chat-input">اكتب إجابتك</label>
+        <textarea id="chat-input" rows="2" maxlength="1000" placeholder="اكتب إجابتك"></textarea>
+        <button class="main-action" type="submit">إرسال</button>
+      </form>
+      <div id="choices" class="choices" role="group" aria-label="خيارات المحادثة"></div>
+      <p id="chat-status" class="chat-status" role="status"></p>
+    </section>
+  </div>
+</main>
+<script src="/guest-progress.js"></script>
+<script>
+"use strict";
+const task = (name, goal, status, feedback) => ({name, goal, status, feedback});
+const examples = { school: [], university: [] };
+const statusLabels = {done:"مكتملة",active:"قيد التنفيذ",waiting:"لم تبدأ"};
+const ratingLabels = ["","قليل جدًا","قليل","متوسط","كبير","كبير جدًا"];
+const againLabels = {"":"لم تُجب",yes:"نعم",maybe:"ربما",no:"لا"};
+const number = new Intl.NumberFormat("ar-u-nu-latn");
+const $ = id => document.getElementById(id);
+function element(tag,text,className){
+  const node = document.createElement(tag);
+  if(text !== undefined) node.textContent = text;
+  if(className) node.className = className;
+  return node;
+}
+function options(select,items,selected){
+  select.replaceChildren(...items.map(([value,label])=>new Option(label,value)));
+  select.value = selected;
+}
+const stage = () => $("stage").value;
+const completed = experience => experience.tasks.filter(task=>task.status==="done").length;
+function renderExperience(experience){
+  const card = element("article",undefined,"card");
+  const top = element("div",undefined,"split");
+  top.append(element("h3",experience.name));
+  if(experience.name!==experience.major) top.append(element("span",experience.major,"tag"));
+  const count = number.format(completed(experience))+" من "+number.format(experience.tasks.length)+" مهام مكتملة";
+  const bar = element("progress");
+  bar.max = experience.tasks.length;
+  bar.value = completed(experience);
+  bar.setAttribute("aria-label","الإنجاز في "+experience.name);
+  const tasks = element("ul",undefined,"task-list");
+  for(const item of experience.tasks){
+    const row = element("li");
+    const head = element("div",undefined,"split");
+    head.append(element("strong",item.name),element("span",statusLabels[item.status],"status "+item.status));
+    row.append(head);
+    if(item.goal) row.append(element("p","الهدف: "+item.goal,"muted"));
+    if(item.feedback) row.append(element("p","الأداء: "+item.feedback));
+    tasks.append(row);
+  }
+  const interest = element("fieldset",undefined,"interest");
+  interest.append(element("legend","الاهتمام بعد التجربة"));
+  const scaleOptions = [["","اختر الإجابة"],...ratingLabels.slice(1).map((label,index)=>[String(index+1),label])];
+  const fields = [
+    ["interest","قد إيش استمتعت بهذه التجربة؟",scaleOptions],
+    ["curiosity","قد إيش أثارت فضولك تعرف أكثر عن المجال؟",scaleOptions],
+    ["activityAppeal","قد إيش أعجبتك الأنشطة اللي سويتها؟",scaleOptions],
+    ["workFit","قد إيش تتخيل نفسك تدرس أو تعمل في شيء مشابه؟",scaleOptions],
+    ["again","هل تود تجربة مهمة ثانية من نفس النوع؟",Object.entries(againLabels)]
+  ];
+  for(const [key,label,items] of fields){
+    const field = element("label",label);
+    const input = element("select");
+    options(input,items,experience[key]??"");
+    input.addEventListener("change",()=>{experience[key]=input.value;saveRatings(experience);renderChart();});
+    field.append(input);
+    interest.append(field);
+  }
+  const favorite = element("label","وش أكثر نشاط جذبك في التجربة؟");
+  const favoriteInput = element("input");
+  favoriteInput.type = "text";
+  favoriteInput.maxLength = 160;
+  favoriteInput.value = experience.favoriteActivity ?? "";
+  favoriteInput.placeholder = "اكتب إجابتك (اختياري)";
+  favoriteInput.addEventListener("input",()=>{experience.favoriteActivity=favoriteInput.value;saveRatings(experience);renderChart();});
+  favorite.append(favoriteInput);
+  interest.append(favorite);
+  card.append(top,element("small",count),bar,tasks,interest);
+  const resume = element("button","افتح التجربة","main-action");
+  resume.type = "button";
+  resume.onclick = async () => {
+    resume.disabled = true;
+    try {
+      if (experience.owned) await accountPost("/sessions/" + experience.id);
+      location.assign("/");
+    } catch {
+      resume.disabled = false;
+      if (!card.querySelector("[role=alert]")) {
+        const error = element("p","تعذّر فتح التجربة. حاول مجددًا.");
+        error.setAttribute("role","alert");
+        card.append(error);
+      }
+    }
+  };
+  if (experience.owned || experience.current) card.append(resume);
+  return card;
+}
+const comparisonMetrics = [
+  {id:"completion", label:"الإنجاز", title:"المهام المكتملة", axis:[0,25,50,75,100]},
+  {id:"interest", label:"الاستمتاع", title:"الاستمتاع بالتجربة"},
+  {id:"curiosity", label:"الفضول", title:"الفضول لمعرفة المزيد"},
+  {id:"activityAppeal", label:"الأنشطة", title:"الإعجاب بأنشطة التجربة"},
+  {id:"workFit", label:"الدراسة والعمل", title:"تخيّل النفس في دراسة أو عمل مشابه"},
+  {id:"details", label:"تفاصيل الاهتمام والأداء", title:"تفاصيل الاهتمام والأداء"}
+];
+let selectedMetric = comparisonMetrics[0];
+
+function renderPlot(chart, series, axisLabels) {
+  const scroll = element("div", undefined, "plot-scroll");
+  const plot = element("div", undefined, "plot");
+  plot.style.minWidth = (series.length * 84 + 42) + "px";
+  plot.style.setProperty("--series", series.length);
+  const lines = element("div", undefined, "plot-lines");
+  lines.setAttribute("aria-hidden", "true");
+  for (const [index, label] of axisLabels.entries()) {
+    const line = element("div", undefined, "plot-line");
+    line.style.bottom = (index / (axisLabels.length - 1)) * 100 + "%";
+    line.append(element("span", label));
+    lines.append(line);
+  }
+
+  const columns = element("div", undefined, "plot-columns");
+  for (const entry of series) {
+    const column = element("div", undefined, "plot-column");
+    const track = element("div", undefined, "plot-track");
+    if (entry.ratio !== null) {
+      const bar = element("div", undefined, "plot-bar");
+      bar.style.height = entry.ratio * 100 + "%";
+      if (entry.ratio === 0) bar.style.minHeight = "0";
+      bar.append(element("strong", entry.value, "plot-value"));
+      track.append(bar);
+    } else {
+      track.append(element("span", "—", "plot-value-empty"));
+    }
+    const label = element("strong", entry.name, "plot-name");
+    const caption = element("span", entry.label, "plot-caption");
+    column.append(label, caption, track);
+    columns.append(column);
+  }
+  plot.append(lines, columns);
+  scroll.append(plot);
+  chart.append(scroll);
+}
+
+function renderComparisonDetails(chart, selected) {
+  const cards = element("div", undefined, "chart-details");
+  for (const experience of selected) {
+    const card = element("article", undefined, "chart-detail");
+    const details = element("dl");
+    const feedback = experience.tasks.find(task => task.feedback)?.feedback;
+    const entries = [
+      ["الرغبة في مهمة ثانية", againLabels[experience.again]],
+      ["النشاط الأكثر جذبًا", experience.favoriteActivity?.trim() || "لم تُسجّل إجابة"],
+      ["مثال من الأداء", feedback || "بانتظار أول مراجعة"]
+    ];
+    for (const [label, value] of entries) details.append(element("dt", label), element("dd", value));
+    card.append(element("strong", experience.name), details);
+    cards.append(card);
+  }
+  chart.append(cards);
+}
+
+function renderChart() {
+  const chart = $("chart");
+  const ids = new Set([...$("compare-options").querySelectorAll("input:checked")].map(input => input.value));
+  $("selection-count").textContent = "المختارة " + number.format(ids.size);
+  chart.replaceChildren();
+  if (ids.size < 2) {
+    chart.append(element("p", "اختر تجربتين على الأقل لعرض المقارنة.", "muted"));
+    return;
+  }
+  const selected = examples[stage()].filter(experience => ids.has(experience.id));
+  chart.append(element("h3", selectedMetric.title, "chart-title"));
+  if (selectedMetric.id === "details") {
+    renderComparisonDetails(chart, selected);
+    return;
+  }
+  const percent = selectedMetric.id === "completion";
+  const percentFormat = new Intl.NumberFormat("ar", {style: "percent"});
+  const axisValues = selectedMetric.axis || [0, 1, 2, 3, 4, 5];
+  const series = selected.map(experience => {
+    const name = experience.name;
+    if (percent) {
+      const done = completed(experience);
+      const total = experience.tasks.length;
+      const ratio = total ? done / total : 0;
+      const label = number.format(done) + " من " + number.format(total) + " مهام";
+      return {name, label, ratio, value: percentFormat.format(ratio)};
+    }
+    const score = Number(experience[selectedMetric.id]);
+    const label = ratingLabels[score] || "لم تُسجّل إجابة";
+    const ratio = score ? score / 5 : null;
+    const value = score ? number.format(score) + " / " + number.format(5) : "";
+    return {name, label, ratio, value};
+  });
+  const axisLabels = axisValues.map(value => percent ? percentFormat.format(value / 100) : number.format(value));
+  renderPlot(chart, series, axisLabels);
+}
+
+function renderMetricOptions() {
+  const buttons = comparisonMetrics.map(metric => {
+    const button = element("button", metric.label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(metric === selectedMetric));
+    button.addEventListener("click", () => {
+      selectedMetric = metric;
+      for (const option of buttons) option.setAttribute("aria-pressed", String(option === button));
+      renderChart();
+    });
+    return button;
+  });
+  $("metric-options").replaceChildren(...buttons);
+}
+
+function renderDashboard(){
+  const records = examples[stage()];
+  const tasks = records.flatMap(experience=>experience.tasks);
+  const stats = [["التجارب",records.length],["مهام مكتملة",tasks.filter(t=>t.status==="done").length],["مهام قيد التنفيذ",tasks.filter(t=>t.status==="active").length]];
+  $("stats").replaceChildren(...stats.map(([label,value])=>{
+    const card = element("div",undefined,"stat");
+    card.append(element("b",number.format(value)),element("span",label));
+    return card;
+  }));
+  $("experiences").replaceChildren(...records.map(renderExperience));
+  const data = records.map(experience=>[experience.id,experience.name]);
+  const previous = new Set([...$("compare-options").querySelectorAll("input:checked")].map(input=>input.value));
+  const available = new Set(data.map(([id])=>id));
+  const saved = new Set([...previous].filter(id=>available.has(id)));
+  const selected = saved.size ? saved : new Set(data.slice(0,Math.min(2,data.length)).map(([id])=>id));
+  $("compare-options").replaceChildren(...data.map(([id,label])=>{
+    const option = element("label",undefined,"compare-option");
+    const checkbox = element("input");
+    checkbox.type = "checkbox";
+    checkbox.value = id;
+    checkbox.checked = selected.has(id);
+    checkbox.addEventListener("change",renderChart);
+    option.append(checkbox,element("span",label));
+    return option;
+  }));
+  renderChart();
+}
+const MAX_QUESTIONS = 20;
+let answers = {};
+let step = 0;
+const prompts = [
+  "أي نشاط تستمتع به عادةً، حتى لو كان خارج الدراسة؟",
+  "هل تفضّل بناء شيء جديد أم فهم سبب مشكلة موجودة؟ وليش؟",
+  "اذكر مشكلة من حولك تتمنى لو تقدر تحلها.",
+  "هل يحمسك أكثر التعامل مع الأرقام، الأفكار، الناس، أو الأدوات؟",
+  "إذا واجهتك مهمة صعبة، كيف تحب تبدأ؟",
+  "تفضّل تعمل على مشروع واضح الخطوات أم تكتشف الحل بنفسك؟",
+  "أي جزء من التجربة السابقة شدّك أكثر؟",
+  "هل تفضّل تحسين شيء موجود أو تصميم شيء من البداية؟",
+  "هل تحب تشرح فكرة للناس أو تحللها بنفسك أولًا؟",
+  "أي نوع نتيجة يحمسك أكثر، تطبيق يعمل، قرار مبني على بيانات، أو خدمة أفضل؟",
+  "وش موضوع ممكن تقرأ أو تتعلم عنه من نفسك؟",
+  "هل تفضّل المهام الفردية أم العمل مع فريق؟",
+  "لما تستخدم تطبيقًا أو خدمة، هل تلاحظ كيف بُنيت أو كيف يختارها الناس؟",
+  "هل تستمتع بالبحث عن أنماط وتفاصيل صغيرة؟",
+  "هل يهمك أن يكون لعملك أثر مباشر على الناس؟ كيف؟",
+  "أي مهارة تتمنى تطورها خلال السنة القادمة؟",
+  "إذا أعطيناك ساعة لمشروع صغير، وش تختار تسوي؟",
+  "تحب تجرب حلولًا متعددة قبل ما تختار الأفضل؟",
+  "وش الشيء اللي ما تحب يكون جزءًا كبيرًا من دراستك أو عملك؟",
+  "بعد كل اللي تكلمنا عنه، أي تجربة تود تبدأ بها الآن؟"
+];
+const paths = {
+  web:{name:"تطوير المواقع",major:"computer-science",job:"مطوّر مواقع",next:"جرّب تحسين نموذج طلب واختبره من الجوال.",keywords:["موقع","واجهة","تطبيق","بناء","كود","برمج","تصميم","تقني","حل","أداة"]},
+  data:{name:"تحليل البيانات",major:"computer-science",job:"محلّل بيانات",next:"جرّب مراجعة سجل طلبات وابحث عن نمط يفسّر تأخّرها.",keywords:["بيانات","أرقام","تحليل","نمط","تفاصيل","جدول","سبب","بحث","منطق"]},
+  marketing:{name:"التسويق",major:"business-administration",job:"أخصائي تسويق",next:"جرّب كتابة عرض لفئتين من الزبائن وقارن الرسالتين.",keywords:["زبون","عميل","ناس","جمهور","تسويق","اختيار","سوق","تواصل","فكرة","إقناع"]},
+  operations:{name:"العمليات",major:"business-administration",job:"منسّق عمليات",next:"جرّب ترتيب طلبات متأخرة مع وقت وموارد محدودة.",keywords:["تنظيم","فريق","خدمة","خطة","وقت","موارد","ترتيب","إدارة","مشروع","تحسين"]}
+};
+Object.assign(paths, {
+  identity:{name:"الهوية البصرية",major:"graphic",job:"مصمم هوية بصرية",next:"قارن وضوح شعارين عند تصغيرهما.",keywords:["شعار","هوية","ألوان","رسم","خط"]},
+  "ui-ux":{name:"تصميم واجهات وتجربة المستخدم",major:"graphic",job:"مصمم تجربة مستخدم",next:"جرّب ترتيب عناصر شاشة طلب.",keywords:["واجهة","مستخدم","تطبيق","شاشة","تصميم"]},
+  interiors:{name:"التصميم الداخلي",major:"arch",job:"مصمم داخلي",next:"جرّب توزيع أثاث غرفة لتسهيل الحركة.",keywords:["غرفة","أثاث","إضاءة","داخل","مساحة"]},
+  urban:{name:"التصميم الحضري",major:"arch",job:"مصمم حضري",next:"قارن بين مسارين للمشاة في الحي.",keywords:["مدينة","حي","مشاة","شوارع","مباني"]}
+});
+const majors = {"computer-science":"علوم الحاسب","business-administration":"إدارة الأعمال",graphic:"التصميم الجرافيكي",arch:"العمارة"};
+const universityMajor = () => $("stage").value==="university" ? answers.major : null;
+function message(author,content){
+  const paragraph = element("div",undefined,"message"+(author==="أنت"?" you":""));
+  paragraph.append(element("strong",author),element("p",content));
+  $("messages").append(paragraph);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+function action(label,onClick,className=""){
+  const button = element("button",label,className);
+  button.type = "button";
+  button.addEventListener("click",onClick);
+  $("choices").append(button);
+  return button;
+}
+function availablePaths(){
+  return Object.entries(paths).filter(([,path])=>!universityMajor() || path.major===universityMajor());
+}
+function scorePaths(){
+  const text = Object.values(answers).join(" ").toLowerCase();
+  return availablePaths().map(([key,path])=>({
+    ...path,key,
+    score:path.keywords.reduce((sum,word)=>sum+(text.includes(word)?1:0),0)
+  })).sort((a,b)=>b.score-a.score);
+}
+function suggestPath(path,rank){
+  const reason = path.score
+    ? "ظهر هذا الخيار من اهتمامك بـ"+path.keywords.filter(word=>Object.values(answers).join(" ").includes(word)).slice(0,2).join(" و")+" في إجاباتك."
+    : "ما زلنا نجمع عن اهتماماتك. هذه تجربة قصيرة تساعدك على الاكتشاف.";
+  const card = element("article",undefined,"recommendation");
+  card.append(element("span","اقتراح "+rank,"tag"),element("h3",path.name),element("p","مهنة للاستكشاف: "+path.job),element("p",reason),element("p","خطوة مقترحة: "+path.next));
+  $("messages").append(card);
+}
+function showRecommendations(){
+  $("chat-form").hidden=true;
+  $("choices").replaceChildren();
+  $("chat-status").textContent="";
+  message("خُضها","اقتراحات من إجاباتك");
+  scorePaths().slice(0,3).forEach((path, index) => suggestPath(path, index + 1));
+  $("messages").scrollTop = $("messages").scrollHeight;
+  if(step<MAX_QUESTIONS) action("اسألني أكثر",askMore,"quiet");
+}
+function updateCounter(){
+  $("chat-count").textContent = "الأسئلة " + step + " من " + MAX_QUESTIONS;
+}
+function askMore(){
+  if(step>=MAX_QUESTIONS) return;
+  $("choices").replaceChildren();
+  $("chat-form").hidden=false;
+  const prompt=prompts[step];
+  message("خُضها",prompt);
+  updateCounter();
+  if (step > 0 || $("stage").value === "university") $("chat-input").focus({preventScroll: true});
+}
+function submitAnswer(event){
+  event.preventDefault();
+  const input=$("chat-input");
+  const answer=input.value.trim();
+  if(!answer) return;
+  answers["answer"+step]=answer;
+  message("أنت",answer);
+  input.value="";
+  step++;
+  updateCounter();
+  $("choices").replaceChildren();
+  if(step>=MAX_QUESTIONS){
+    $("chat-form").hidden=true;
+    message("خُضها","انتهت الأسئلة. اعرض اقتراحاتك.");
+    return;
+  }
+  askMore();
+}
+function resetChat(){
+  answers={};
+  step=0;
+  updateCounter();
+  $("messages").replaceChildren();
+  $("choices").replaceChildren();
+  $("chat-status").textContent="";
+  $("chat-input").value="";
+  $("chat-form").hidden=true;
+  $("suggest-button").disabled=false;
+  if($("stage").value==="university"){
+    message("خُضها","ما تخصصك؟");
+    for(const [major,label] of Object.entries(majors)){
+      action(label,()=>{
+        answers.major=major;
+        message("أنت",label);
+        $("choices").replaceChildren();
+        $("chat-form").hidden=false;
+        askMore();
+      });
+    }
+  }else{
+    $("chat-form").hidden=false;
+    askMore();
+  }
+}
+$("chat-form").addEventListener("submit",submitAnswer);
+$("suggest-button").addEventListener("click",showRecommendations);
+$("restart").addEventListener("click",resetChat);
+$("stage").addEventListener("change",()=>{renderDashboard();resetChat();});
+function saveRatings(experience) {
+  const ratings = {};
+  for (const key of ["interest","curiosity","activityAppeal","workFit","again","favoriteActivity"]) ratings[key] = experience[key];
+  try { (experience.owned ? localStorage : sessionStorage).setItem("khudha.ratings." + experience.id, JSON.stringify(ratings)); } catch {}
+}
+async function accountPost(path) {
+  const response = await fetch("/api/account" + path, {method:"POST",
+    headers:{"X-Khudha-Request":"account","Content-Type":"application/json"}, body:"{}"});
+  if (!response.ok) throw Error("account");
+}
+async function loadProgress() {
+  async function get(url) {
+    const response = await fetch(url, {cache:"no-store"});
+    if (!response.ok) throw Error("progress");
+    return response.json();
+  }
+  const account = await get("/api/account");
+  const snapshot = await get("/api/session");
+  const session = snapshot.session;
+  const status = $("progress-status");
+  $("progress-auth-link").hidden = Boolean(account.email);
+  const guest = window.KhudhaGuestProgress;
+  if (!account.email && session && guest.has(session.id)) guest.remember(snapshot);
+  const allRecords = account.email ? await get("/api/account/progress") : guest.list();
+  const records = allRecords.some(record => record.tasks.some(item => item.status === "Completed"))
+    ? allRecords.filter(record => record.tasks.length > 0) : [];
+  if (!records.length) {
+    status.textContent = "أكمل مهمة واحدة لعرض تقدمك.";
+    if (account.email) addLogout($("progress-nav-actions"));
+    return;
+  }
+  for (const record of records) {
+    let ratings = {};
+    try { ratings = JSON.parse((account.email ? localStorage : sessionStorage).getItem("khudha.ratings." + record.id)) || {}; } catch {}
+    const tasks = record.tasks.map(item=>task(item.title,item.goal,item.status==="Completed"?"done":"active",item.feedback));
+    while (tasks.length < record.total) tasks.push(task("المهمة " + (tasks.length + 1),null,"waiting"));
+    examples[record.stage==="university"?"university":"school"].push({...ratings,id:record.id,
+      name:record.name,major:record.major,tasks,owned:Boolean(account.email), current:record.id===session?.id});
+  }
+  const stages = [["school","ثانوي أو خريج ثانوي"],["university","جامعي أو خريج جامعة"]].filter(([key])=>examples[key].length);
+  options($("stage"),stages,stages.some(([key])=>key===session?.stage)?session.stage:stages[0][0]);
+  $("stage").closest("label").hidden = stages.length < 2;
+  status.hidden = true;
+  document.querySelector("main").hidden = false;
+  const header = $("progress-nav-actions");
+  if (account.email) addLogout(header);
+  else {
+    const save = element("a","احفظ تقدمك","save-progress");
+    save.href = "/?account=save";
+    const arrow = element("span","←","save-arrow");
+    arrow.setAttribute("aria-hidden","true");
+    save.append(arrow);
+    document.querySelector(".hero").append(save);
+  }
+  renderMetricOptions();
+  renderDashboard();
+  resetChat();
+}
+function addLogout(header) {
+  if (!header) return;
+  const logout = element("button","تسجيل الخروج","auth-nav");
+  logout.type = "button";
+  header.append(logout);
+  logout.onclick = async () => {
+    logout.disabled = true;
+    try { await accountPost("/logout"); location.assign("/"); }
+    catch { logout.textContent = "أعد محاولة تسجيل الخروج"; logout.disabled = false; }
+  };
+}
+loadProgress().catch(() => { $("progress-status").textContent = "تعذّر تحميل تقدمك. حدّث الصفحة للمحاولة مجددًا."; });
+
+</script>
+</body>
+</html>

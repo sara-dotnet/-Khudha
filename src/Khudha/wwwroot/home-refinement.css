@@ -1,0 +1,103 @@
+.khudha-home-header { position: sticky; top: 0; z-index: 10; }
+.khudha-home-header .nav { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
+.khudha-home-header .nav-main { display: contents; }
+.khudha-home-header .brand { justify-self: start; }
+.khudha-home-header .nav-actions { justify-self: end; }
+.khudha-home-header .nav-link { color: var(--ink); font-size: 17px; }
+.khudha-home-header .nav-link.active { color: var(--ink); }
+.khudha-home-header .auth-nav { color: var(--ink); font-size: 17px; }
+#home-view :where(p, .label, .eyebrow, .small, .hero-note, .how-btn, .btn, .text-btn, .tag, .field label, .field input, .field button, .field .option, .step-number),
+.footer :where(p, button, .foot-bottom) { font-size: 17px; }
+#home-view :where(.step h3, .path h3, .ai-feature h3) { font-size: 21px; }
+#home-view :where(.art-label,.art-index,.mini-body .overline,.mini-task p,.mini-bottom,.art-tip p,.art-tip h4,.art-progress p,.art-progress b,.art-badge) { font-size: 17px; }
+#home-view .mini-task h4 { font-size: 20px; }
+#home-view .art-float { max-width: 50%; }
+#home-majors .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+#home-majors .bento-intro { grid-column: 1 / -1; }
+#home-majors .major-preview { overflow: visible; }
+#home-majors .path-body { min-height: 260px; display: flex; flex-direction: column; align-items: start; padding: clamp(10px,2vw,19px); }
+#home-majors .path-body h3 { margin-top: 12px; font-size: 21px; }
+#home-majors .path-body p { flex: 1; min-height: 0; margin-bottom: 12px; line-height: 1.55; }
+#home-majors .path-meta { width: 100%; font-size: 17px; padding-top: 9px; margin: 0; }
+#home-majors .path-bottom { margin-top: 5px; }
+#home-majors .path-bottom svg { width: 15px; height: 15px; }
+#home-majors .major-preview-details { border-top: 1px solid var(--line); padding: 10px 14px; }
+#home-majors .major-preview-details p { min-height: 0; line-height: 1.55; margin-block: 4px; }
+#home-majors .major-preview:hover { transform: none; }
+#home-majors .major-preview.is-expanded { transform: scale(1.025); z-index: 1; }
+#experience-empty { margin-block: 22px; }
+#experience-empty p { font-size: 17px; margin-block: 10px; }
+#progress-coming-soon { max-width: calc(100% - 32px); color: var(--ink); }
+#progress-coming-soon h2 { font-size: 24px; margin-bottom: 13px; }
+#progress-coming-soon::backdrop { background: #19161f55; }
+@media (max-width: 850px) {
+  #home-majors .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .khudha-home-header .nav { grid-template-columns: 1fr 1fr; height: auto; padding-block: 10px; }
+  .khudha-home-header .navlinks { display: flex; position: static; grid-column: 1 / -1; grid-row: 2; justify-content: center; flex-direction: row; padding: 0; border: 0; background: none; box-shadow: none; }
+  .khudha-home-header .nav-actions { grid-column: 2; grid-row: 1; }
+  .khudha-home-header .menu { display: none; }
+}
+#home-view :where(.choice-option, .choice-trigger, .major-input, .resume-banner strong, .start-form .button) { font-size: 17px; }
+@media (max-width: 850px) {
+  .khudha-home-header.site-header { height: auto; }
+}
+@media (max-width: 480px) {
+  #home-majors .path-body { min-height: 290px; }
+  #home-majors .path-bottom .text-btn { gap: 4px; }
+}
+
+/* Keep the selector labels and their controls on a shared baseline. */
+#home-view .start-section { grid-template-columns:minmax(0,1fr); gap:20px; }
+#home-view .start-form {
+  grid-template-columns:repeat(2,minmax(0,1fr)) auto;
+  align-items:start; gap:12px 16px;
+}
+#home-view .start-form .field > label {
+  display:block; min-height:22px; line-height:22px; margin:0 0 6px; font-size:14px;
+}
+#home-view .start-form .choice-trigger,
+#home-view .start-form .major-input {
+  height:52px; min-height:52px; font-size:16px; line-height:1.45;
+}
+#home-view .start-form .choice-trigger { padding-block:9px; }
+#home-view .start-form #stage-label { min-width:0; white-space:nowrap; }
+#home-view .start-form .choice-chevron { flex-shrink:0; }
+#home-view .start-form > .button {
+  grid-column:auto; margin-top:28px; height:52px; min-height:52px; white-space:nowrap;
+}
+
+#home-majors .major-section-title { margin:0 0 18px; font-size:clamp(24px,4vw,34px); }
+#home-majors .major-gallery { display:flex; align-items:start; gap:12px; }
+#home-majors .major-preview {
+  flex:1 1 0; overflow:hidden; min-width:0;
+  transition:flex-grow .35s ease, border-color .2s ease;
+}
+#home-majors .major-preview.is-expanded { flex-grow:1.75; transform:none; }
+#home-majors .path-body { display:grid; grid-template-rows:auto minmax(60px,auto) 1fr auto auto; min-height:0; padding:0 0 12px; width:100%; }
+#home-majors .major-preview-toggle {
+  display:block; width:100%; height:190px; padding:0; border:0; border-radius:0; background:var(--purple);
+}
+#home-majors .major-preview-toggle:focus-visible { outline-offset:-4px; }
+#home-majors .major-preview-toggle:hover { transform:none; }
+#home-majors .major-preview-toggle img {
+  display:block; width:100%; height:100%; object-fit:cover; object-position:center;
+}
+#home-majors .path-body > :not(.major-preview-toggle) { margin-inline:12px; }
+#home-majors .path-body h3 { font-size:18px; align-self:center; margin-block:4px; line-height:1.4; }
+#home-majors .path-body p { font-size:15px; margin-block:0 10px; min-height:73px; }
+#home-majors .path-meta { width:auto; font-size:14px; }
+#home-majors .major-preview-details p { font-size:15px; }
+@media (max-width:760px) {
+  #home-view .start-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #home-view .start-form > .button { grid-column:1/-1; margin-top:0; }
+  #home-majors .major-gallery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #home-majors .major-preview-toggle { height:clamp(112px,27vw,180px); }
+}
+@media (max-width:440px) {
+  #home-view .start-form { grid-template-columns:minmax(0,1fr); }
+  #home-majors .path-body > :not(.major-preview-toggle) { margin-inline:9px; }
+  #home-majors .path-body h3 { font-size:16px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #home-majors .major-preview { transition:none; }
+}

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text;
+using System.Globalization;
 
 // A fixed, simulated defensive investigation. The learner never visits a link
 // and the review cannot be influenced by text masquerading as instructions.
@@ -14,6 +16,31 @@ internal static class KhudhaDetective
 
     private static ReviewContent NotYet(string message, string hint) =>
         new(Array.Empty<string>(), new[] { message }, hint, false);
+
+    private static string Normalize(string value)
+    {
+        var result = new StringBuilder(value.Length);
+        foreach (var ch in value.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
+            result.Append(ch switch { 'أ' or 'إ' or 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه', _ => ch });
+        }
+        return result.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant();
+    }
+
+    private static bool ReasonUsesEvidence(IEnumerable<string> evidence, string reason)
+    {
+        var text = Normalize(reason);
+        var anchors = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["sender"] = ["support", "grant-helpdesk", "عنوان المرسل", "البريد", "المرسل", "نطاق المرسل"],
+            ["domain"] = ["award-login", "grant-helpdesk", "نطاق الرابط", "عنوان البوابه", "الرابط", "النطاق"],
+            ["secret"] = ["كلمه المرور", "رمز التحقق", "بيانات الدخول", "كلمه", "رمز"],
+            ["urgency"] = ["20 دقيقه", "مهله", "استعجال", "الغاء الطلب", "يلغى", "ايقاف الطلب"]
+        };
+        return evidence.Where(anchors.ContainsKey).Any(id =>
+            anchors[id].Any(anchor => text.Contains(Normalize(anchor), StringComparison.Ordinal)));
+    }
 
     public static ReviewContent Review(string submission)
     {
@@ -52,12 +79,14 @@ internal static class KhudhaDetective
             if (evidence.Contains("secret")) strengths.Add("رصدت طلب كلمة المرور ورمز التحقق، وهي بيانات حساسة لا تُسلّم عبر رابط رسالة مشبوهة.");
             else improvements.Add("راجع ما تطلبه الرسالة منك إدخاله؛ هل يتضمن بيانات دخول أو رمز تحقق؟");
             if (evidence.Contains("urgency")) strengths.Add("لاحظت محاولة الاستعجال والضغط بمهلة قصيرة، وهي قرينة داعمة.");
-            if (evidence.Contains("style") || evidence.Contains("timing"))
-                improvements.Add("شكل الرسالة ووقت وصولها لا يكفيان وحدهما لإثبات الاحتيال؛ ركّز على الأدلة التقنية والطلب الموجّه لك.");
+            var reasonLinked = ReasonUsesEvidence(evidence, reason);
+            if (!reasonLinked)
+                improvements.Add("اربط تفسيرك بدليل اخترته، مثل اختلاف عنوان المرسل أو نطاق الرابط أو طلب كلمة المرور ورمز التحقق.");
+            else strengths.Add("ربطت تفسيرك بدليل محدد من الرسالة.");
             if (action == "official") strengths.Add("اخترت التحقق عبر قناة رسمية مستقلة والإبلاغ عن الرسالة بدل فتح رابطها.");
             else improvements.Add("اختر إجراءً لا يفتح رابط الرسالة ولا يشارك كلمة المرور أو رمز التحقق؛ تحقق عبر عنوان رسمي تكتبه بنفسك.");
             if (reason.Length < 25)
-                improvements.Add("اكتب تفسيرًا قصيرًا (25 حرفًا على الأقل) يربط اختيارك بما وجدته في الرسالة.");
+                improvements.Add("اكتب تفسيرًا قصيرًا يذكر الدليل الذي اعتمدت عليه وسبب اختيار الإجراء.");
             var completed = improvements.Count == 0;
             return new ReviewContent(strengths.ToArray(), improvements.ToArray(),
                 completed

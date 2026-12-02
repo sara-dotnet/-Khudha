@@ -192,3 +192,13 @@ header{height:82px;background:#f7f6f9ee;backdrop-filter:blur(18px);position:stic
 .submission-card .robot-editor.is-python textarea{display:block;direction:ltr;text-align:left;width:100%;min-height:188px;font:15px/1.9 Consolas,"Courier New",monospace;resize:vertical;background:transparent;border:0;outline:none;padding:19px;white-space:pre;overflow-wrap:normal;tab-size:4;color:#332b41}
 .submission-card .robot-editor.is-python textarea:focus-visible{outline:2px solid #9270b6;outline-offset:-3px}
 @media(max-width:640px){.python-head h2{font-size:20px}.python-preview{border-radius:10px}.python-steps{gap:6px}.python-steps span{font-size:10px}.python-controls .button{width:100%}.submission-card .robot-editor.is-python textarea{padding:13px;font-size:13px}}
+
+.is-lamp-demo .demo-invitation { display: none; }
+.demo-result.is-lamp .demo-result-mark > span { filter: grayscale(1); opacity: .65; }
+.demo-result.is-lamp.is-ready .demo-result-mark {
+  background: #ffe481;
+  border-color: #fff3bf;
+  box-shadow: 0 0 28px #ffda7a90;
+}
+.demo-result.is-lamp.is-ready .demo-result-mark > span { filter: none; opacity: 1; }
+.orientation-assistant{padding:0;overflow:hidden;border-color:#e0d2e9}.orientation-assistant .assistant-heading{background:#f7f3fa}.orientation-assistant .messages{min-height:95px;max-height:240px}.orientation-assistant .question-form textarea{min-height:72px}

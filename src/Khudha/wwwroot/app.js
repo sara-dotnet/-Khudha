@@ -2,8 +2,7 @@
 'use strict';
 const byId = id => document.getElementById(id);
 const state = { catalog: [], snapshot: null, sessionId: null, taskId: null, busy: false,
-  lastAttempt: null, majorOptions: [], majorActive: -1, stageActive: -1, orientationOpen: true, homeMajor: null,
-  discovery: null };
+  lastAttempt: null, majorOptions: [], majorActive: -1, stageActive: -1, orientationOpen: true, homeMajor: null };
 
 function createRequestId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -32,7 +31,7 @@ const educationStages = [
 ];
 
 const show = (id, visible) => { byId(id).hidden = !visible; };
-const text = (id, value) => { byId(id).textContent = value ?? ''; };
+const text = (id, value) => { byId(id).textContent = displayCopy(value); };
 function notice(message = '') { text('notice', message); show('notice', !!message); }
 function busy(value, label = '') {
   state.busy = value;
@@ -41,27 +40,28 @@ function busy(value, label = '') {
   syncButtons();
 }
 function syncButtons() {
-  for (const id of ['start-button', 'generate-button', 'ask-button', 'explore-ask-button', 'new-experience', 'back-to-overview', 'repair-session-button', 'finish-experience', 'demo-ask'])
+  for (const id of ['start-button', 'generate-button', 'ask-button', 'repair-session-button', 'finish-experience'])
     byId(id).disabled = state.busy;
   const task = state.snapshot?.currentTask;
   byId('review-button').disabled = state.busy || task?.status === 'Completed';
+  state.studio?.setLocked(state.busy || task?.status === 'Completed');
   byId('python-run').disabled = state.busy || task?.status === 'Completed' || byId('python-lab').hidden;
   byId('next-button').disabled = state.busy || task?.status !== 'Completed' || !!state.snapshot?.experienceComplete;
   byId('submission').readOnly = state.busy || task?.status === 'Completed';
   window.KhudhaRobotMaze?.setLocked(state.busy || task?.status === 'Completed');
   window.KhudhaDetective?.setLocked(state.busy || task?.status === 'Completed');
   byId('question').readOnly = state.busy;
-  byId('explore-question').readOnly = state.busy;
   byId('stage').disabled = state.busy;
   byId('stage-trigger').disabled = state.busy;
   byId('major-input').disabled = state.busy || !byId('stage').value;
   byId('major-toggle').disabled = byId('major-input').disabled;
-  byId('start-button').disabled = state.busy || state.catalog.length !== 2;
-  for (const id of ['home-major-cs', 'home-major-business'])
-    byId(id).disabled = state.busy || state.catalog.length !== 2;
+  byId('start-button').disabled = state.busy || !state.catalog.length;
+  for (const id of ['home-major-cs', 'home-major-business','home-major-graphic','home-major-arch'])
+    byId(id).disabled = state.busy || !state.catalog.length;
   byId('orientation-generate-button').disabled = state.busy || !state.snapshot?.exploration?.canGenerate || !state.snapshot?.learningPlan;
+  byId('orientation-ask-button').disabled = state.busy || !state.snapshot?.exploration;
   if (state.snapshot?.routingIssue) {
-    for (const id of ['generate-button', 'review-button', 'next-button', 'ask-button', 'explore-ask-button', 'orientation-generate-button'])
+    for (const id of ['generate-button', 'review-button', 'next-button', 'ask-button', 'orientation-generate-button'])
       byId(id).disabled = true;
   }
   for (const card of byId('track-options').children)
@@ -93,21 +93,21 @@ function validateField(id) {
     stage: 'اختر مرحلتك الدراسية عشان نجهّز لك البداية المناسبة.',
     'major-input': 'حدد التخصص من القائمة، أو اكتب اسمه عشان نبدأ.',
     submission: 'اكتب إجابتك على المهمة أولًا، ثم أرسلها للمراجعة.',
-    question: 'اكتب سؤالك أولًا، ووكيل خُضها يساعدك خطوة بخطوة.',
-    'explore-question': 'اكتب سؤالك أولًا، ووكيل خُضها يساعدك خطوة بخطوة.'
+    question: 'اكتب سؤالك أولًا، ووكيل خُضها يساعدك خطوة بخطوة.'
   };
   const field = byId(id);
   const value = field.value.trim();
   if (!value) return fieldError(id, messages[id]);
   const limit = Number(field.getAttribute('maxlength'));
   if (limit > 0 && value.length > limit)
-    return fieldError(id, `اختصر النص إلى ${limit.toLocaleString('ar')} حرف أو أقل، ثم أعد المحاولة.`);
+    return fieldError(id, `اختصر النص إلى ${limit.toLocaleString('en-US')} حرف أو أقل، ثم أعد المحاولة.`);
   clearFieldError(id);
   return true;
 }
 function syncStageChoice() {
   const selected = educationStages.find(option => option.value === byId('stage').value);
-  text('stage-label', selected?.label || 'اختر مرحلتك');
+  text('stage-label', selected?.value === 'university' ? 'جامعي أو خريج جامعة'
+    : selected ? 'ثانوي أو خريج ثانوي' : 'اختر مرحلتك');
   byId('stage-trigger').setAttribute('data-placeholder', String(!selected));
 }
 function positionChoiceMenu(containerId, menuId) {
@@ -181,7 +181,7 @@ function openStageOptions() {
 function updateMajorField(preferred = '') {
   const stage = byId('stage').value;
   syncStageChoice();
-  text('major-label', stage === 'university' ? 'تخصصك الجامعي' : stage === 'graduate' ? 'التخصص الذي تريد استكشافه' : 'التخصص');
+  text('major-label', stage === 'university' ? 'تخصصك الجامعي' : 'التخصص');
   byId('major-input').placeholder = stage === 'graduate' ? 'حدد التخصص' : stage === 'university' ? 'حدد تخصصك' : 'اختر مرحلتك أولاً';
   byId('major-input').value = preferred;
   clearFieldError('major-input');
@@ -278,7 +278,9 @@ async function api(path, body) {
   return result;
 }
 function view(name) {
-  show('home-view', name === 'home'); show('experience-view', name === 'experience');
+  show('home-view', name === 'home');
+  show('experience-view', name === 'experience' && Boolean(state.snapshot?.session));
+  show('experience-empty', name === 'experience' && !state.snapshot?.session);
   byId('home-nav').classList.toggle('active', name === 'home');
   byId('experience-nav').classList.toggle('active', name === 'experience');
   byId('main-navigation').classList.remove('open');
@@ -303,9 +305,14 @@ function exploreHomeMajor(slug) {
     chooseMajor(major.name);
   }
 }
+function displayCopy(value) {
+  const commands = {'غيّري':'غيّر','اضغطي':'اضغط','شغّلي':'شغّل','اكتبي':'اكتب','أضيفي':'أضف','حددي':'حدد','استخدمي':'استخدم','راجعي':'راجع'};
+  return String(value ?? '').replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0)-1632))
+    .replace(/غيّري|اضغطي|شغّلي|اكتبي|أضيفي|حددي|استخدمي|راجعي/g, word => commands[word]);
+}
 function list(id, values) {
   byId(id).replaceChildren(...values.map(value => {
-    const li = document.createElement('li'); li.textContent = value; return li;
+    const li = document.createElement('li'); li.textContent = displayCopy(value); return li;
   }));
 }
 function readDraft(taskId) {
@@ -335,142 +342,24 @@ function renderMessages(id, messages, greeting) {
     bubble.className = 'message ' + (message.role === 'user' ? 'user' : 'assistant');
     const speaker = document.createElement('span'); speaker.className = 'speaker';
     speaker.textContent = message.role === 'user' ? 'أنت' : 'وكيل خُضها';
-    const body = document.createElement('span'); body.textContent = message.content;
+    const body = document.createElement('span'); body.textContent = message.role === 'user' ? message.content : displayCopy(message.content);
     bubble.append(speaker, body); return bubble;
   }));
   byId(id).scrollTop = byId(id).scrollHeight;
 }
-const discoveryExamples = {
-  'computer-science': {
-    title: 'خلّ المصباح يتخذ قرارًا',
-    story: 'تخيّل أنك تصمّم مصباحًا ذكيًا: يشتغل عندما يكون المكان مظلمًا وتوجد حركة. جرّب تغيّر ما يعرفه المصباح.',
-    first: { label: 'هل توجد حركة؟', on: 'توجد حركة', off: 'لا توجد حركة', initial: false },
-    second: { label: 'كيف إضاءة المكان؟', on: 'المكان مظلم', off: 'المكان مضيء', initial: true },
-    connection: 'هذا جانب من التفكير في علوم الحاسب: معلومات تدخل للنظام، وقاعدة واضحة لاتخاذ قرار، ثم نتيجة نقدر نلاحظها. جرّب تغيير معلومة واحدة، ولاحظ أثرها. التخصص يشمل أيضًا بناء التطبيقات وتنظيم البيانات وفحص الحلول.',
-    question: 'في مثال المصباح الذكي، يعمل المصباح عندما يكون المكان مظلمًا وتوجد حركة. اشرح لي كيف يمثل هذا المثال المدخلات والقرار والمخرجات.'
-  },
-  'business-administration': {
-    title: 'حوّل فكرة الرحلة إلى ترتيب واضح',
-    story: 'نادي طلابي يجهّز رحلة. المكان معروف، لكن الفريق يحتاج يعرف متى يجتمع ومَن ينسّق. غيّر القرارين وشوف ما الذي اتضح للفريق.',
-    first: { label: 'موعد التجمع', on: 'حددنا الموعد', off: 'لم نحدد الموعد', initial: false },
-    second: { label: 'مسؤول التنسيق', on: 'حددنا المسؤول', off: 'لم نحدد المسؤول', initial: false },
-    connection: 'هنا تجرّب جانبًا من إدارة الأعمال: تحويل فكرة إلى هدف وخطوات ومسؤوليات واضحة. تحديد الموعد والمسؤول يساعد الفريق على التنسيق، لكنه لا يضمن نجاح الرحلة وحده. ستتعرف أيضًا على فهم العميل والقيمة والموارد ومتابعة النتائج.',
-    question: 'في مثال تنظيم رحلة طلابية، حددنا موعد التجمع ومسؤول التنسيق. اشرح لي كيف يرتبط هذا بالتخطيط والتنظيم في إدارة الأعمال.'
-  }
-};
-function discoveryState(major) {
-  const key = `${state.snapshot?.session?.id || ''}:${major.slug}`;
-  if (state.discovery?.key !== key) {
-    const example = discoveryExamples[major.slug];
-    state.discovery = { key, first: !!example?.first.initial, second: !!example?.second.initial,
-      topics: {}, lessons: {} };
-  }
-  return state.discovery;
-}
-function renderDiscoveryDemo(major) {
-  const example = discoveryExamples[major.slug];
-  show('discovery-demo', !!example);
-  if (!example) return;
-  const selected = discoveryState(major);
-  text('discovery-demo-title', example.title);
-  text('discovery-demo-story', example.story);
-  for (const name of ['first', 'second']) {
-    text(`demo-${name}-label`, example[name].label);
-    text(`demo-${name}-state`, selected[name] ? example[name].on : example[name].off);
-    byId(`demo-${name}`).setAttribute('aria-pressed', String(selected[name]));
-  }
-  const ready = selected.first && selected.second;
-  byId('demo-result').classList.toggle('is-ready', ready);
-  if (major.slug === 'computer-science') {
-    text('demo-result-symbol', ready ? '☀' : '☾');
-    text('demo-result-title', ready ? 'المصباح يشتغل' : 'المصباح مطفأ');
-    text('demo-result-reason', ready ? 'الشرطان موجودان: المكان مظلم وتوجد حركة.'
-      : !selected.second ? 'المكان مضيء، لذلك لا نحتاج تشغيل المصباح في هذا المثال.'
-      : 'المكان مظلم، لكن لا توجد حركة. جرّب تغيّر خيار الحركة.');
-  } else {
-    text('demo-result-symbol', ready ? '✓' : '◇');
-    text('demo-result-title', ready ? 'صار التنسيق أوضح' : 'باقي شيء يحتاج توضيح');
-    text('demo-result-reason', ready ? 'عرف الفريق متى يجتمع ومَن يرجع له عند الحاجة.'
-      : !selected.first && !selected.second ? 'الفريق لا يعرف موعد التجمع ولا الشخص المسؤول عن التنسيق.'
-      : !selected.first ? 'المسؤول معروف، لكن الفريق ما زال يحتاج موعدًا واضحًا للتجمع.'
-      : 'الموعد معروف، لكن مَن يتابع التنسيق ويجيب عن أسئلة الفريق؟');
-  }
-  text('demo-connection-text', example.connection);
-}
-function discoveryTopic(section, index, openTopics) {
-  const article = document.createElement('details'); article.className = 'discovery-topic';
-  article.open = Object.hasOwn(openTopics, index) ? openTopics[index] : index === 0;
-  const summary = document.createElement('summary');
-  const number = document.createElement('span'); number.className = 'topic-number';
-  number.textContent = String(index + 1).padStart(2, '0'); number.setAttribute('aria-hidden', 'true');
-  const heading = document.createElement('h3'); heading.textContent = section.title;
-  const indicator = document.createElement('span'); indicator.className = 'topic-indicator';
-  indicator.textContent = '+'; indicator.setAttribute('aria-hidden', 'true');
-  summary.append(number, heading, indicator);
-  const ul = document.createElement('ul');
-  for (const item of section.items) {
-    const li = document.createElement('li'); li.textContent = item; ul.append(li);
-  }
-  article.append(summary, ul);
-  article.addEventListener('toggle', () => { openTopics[index] = article.open; });
-  return article;
-}
-function renderLearningPlan(plan) {
-  show('learning-plan-card', !!plan);
-  if (!plan) return;
-  text('learning-task-count', `${plan.taskCount} مهام متدرجة`);
-  text('learning-plan-title', plan.lesson.title);
-  text('learning-plan-goal', plan.lesson.goal);
-  const lessons = state.discovery?.lessons || {};
-  const openTopics = lessons[plan.experienceSlug] || (lessons[plan.experienceSlug] = {});
-  byId('lesson-sections').replaceChildren(...plan.lesson.sections.map((section, index) =>
-    discoveryTopic(section, index, openTopics)));
-  const example = plan.lesson.example;
-  text('lesson-example-title', example.title);
-  text('lesson-example-scenario', example.scenario);
-  list('lesson-example-steps', example.steps);
-  text('lesson-example-code', example.code || '');
-  show('lesson-example-code-wrap', !!example.code);
-  text('lesson-example-takeaway', example.takeaway);
-  byId('learning-task-outline').replaceChildren(...plan.tasks.map(task => {
-    const li = document.createElement('li');
-    const index = document.createElement('span'); index.className = 'learning-task-index';
-    index.textContent = `الخطوة ${task.number.toLocaleString('ar')}`;
-    const title = document.createElement('strong'); title.textContent = task.title;
-    const deliverable = document.createElement('span'); deliverable.textContent = task.deliverable;
-    li.append(index, title, deliverable); return li;
-  }));
-  list('learning-mechanism', plan.lesson.mechanism);
-}
 function renderOrientation(exploration, task) {
   const university = state.snapshot.session.stage === 'university';
   const major = exploration.major;
-  const discovery = discoveryState(major);
-
-  // University learners already know their major: show track selection only.
-  // Secondary learners keep the introductory content and interactive demo.
+  const start = byId('orientation-generate-button');
+  const intro = byId('major-introduction');
+  const next = document.querySelector('.orientation-next');
   show('major-introduction', !university);
-  if (university) show('discovery-demo', false);
-  else renderDiscoveryDemo(major);
-
-  renderLearningPlan(state.snapshot.learningPlan);
-  show('learning-plan-prompt', university && !state.snapshot.learningPlan);
-  text('orientation-eyebrow', 'ابدأ من الصفر، وخذ وقتك في الفهم');
-  text('orientation-title', `تعرّف على ${major.name}`);
-  text('major-summary', major.summary);
-  text('experience-guidance', university
-    ? 'قارن مسارات تخصصك، واختر المسار الذي تريد تجربته.'
-    : 'تعرّف، اسأل، ثم خُض التجربة بنفسك.');
-  text('explore-chat-title', university ? 'قارن بين المسارات' : 'اسأل قبل أن تبدأ');
-  show('major-topics-heading', !university);
-  byId('major-sections').replaceChildren(...(university ? [] : major.sections).map((section, index) =>
-    discoveryTopic(section, index, discovery.topics)));
+  next.hidden = !university;
+  document.querySelector('#orientation-workspace details.references').hidden = !university;
+  if (university) next.append(start);
+  else window.KhudhaStudio.introduction(intro, major.slug, state.snapshot.session.id, start);
   show('tracks-section', university);
-  text('tracks-help', exploration.selectedTrack
-    ? 'اخترت هذا المسار. يمكنك مقارنة الخيار الآخر قبل البدء، أو متابعة الدرس وخطة المهام أدناه.'
-    : exploration.canChooseTrack
-      ? 'قارن بين المسارين، واسأل الوكيل عن طبيعة العمل والمهارات، ثم اختر ما تريد تجربته.'
-      : 'هذا مسارك الحالي. يمكنك بدء تجربة جديدة إذا أردت استكشاف مسار آخر.');
+  text('tracks-help', exploration.canChooseTrack ? 'اختر مسارًا لتجربة مهامه.' : 'مسار تجربتك الحالية.');
   byId('track-options').replaceChildren(...(university ? major.tracks : []).map((track, index) => {
     const selected = exploration.selectedTrack?.slug === track.slug;
     const card = document.createElement('button');
@@ -484,70 +373,66 @@ function renderOrientation(exploration, task) {
     status.textContent = selected ? 'مسارك المحدد ✓' : exploration.canChooseTrack ? 'اختر هذا المسار' : 'مسار آخر';
     top.append(number, status);
     const name = document.createElement('strong'); name.className = 'track-name'; name.textContent = track.name;
-    const description = document.createElement('span'); description.className = 'track-description'; description.textContent = track.description;
-    const example = document.createElement('span'); example.className = 'track-example'; example.textContent = 'في تجربتك: ' + track.example;
-    const skills = document.createElement('span'); skills.className = 'track-skills'; skills.textContent = track.skills.join(' · ');
-    const fit = document.createElement('span'); fit.className = 'track-fit'; fit.textContent = track.fit;
     const illustrations = {
       'web-development': 'web-development', 'data-analysis': 'data-analysis',
-      'marketing': 'marketing', 'operations': 'operations'
+      'marketing': 'marketing', 'operations': 'operations', identity:'graphic-card','ui-ux':'graphic-card',interiors:'arch-card',urban:'arch-card'
     };
     if (Object.hasOwn(illustrations, track.slug)) {
       const cover = document.createElement('span'); cover.className = 'track-art';
       const image = document.createElement('img');
-      image.src = `/assets/khudha/${illustrations[track.slug]}.svg`;
+      image.src = `/assets/khudha/${illustrations[track.slug]}.${illustrations[track.slug].endsWith('-card')?'png':'svg'}`;
       image.alt = ''; image.setAttribute('aria-hidden', 'true');
       cover.append(image); card.append(cover);
     }
-    card.append(top, name, description, example, skills, fit);
+    card.append(top, name);
+    window.KhudhaStudio.trackInfo(card, track.slug);
     card.addEventListener('click', () => selectTrack(track.slug));
     return card;
   }));
-  text('orientation-next-title', task ? 'تجربتك محفوظة وبانتظارك' : university
-    ? exploration.selectedTrack ? `مسارك: ${exploration.selectedTrack.name}` : 'اختر مسارك بعد أن تتعرف عليه'
-    : 'فهمت الفكرة؟ خُض أول تجربة');
-  text('orientation-next-description', task ? 'ارجع إلى مهمتك الحالية وتابع من حيث توقفت.' : university
-    ? exploration.selectedTrack ? 'جاهز؟ نبدأ بمهمة عملية تمهيدية في المسار الذي اخترته.' : 'يمكنك سؤال الوكيل عن الفروق قبل الاختيار.'
-    : 'اسأل الوكيل عن أي نقطة جديدة عليك، ثم ابدأ مهمة مبسطة دون الحاجة إلى تثبيت برامج.');
-  text('orientation-generate-button', task ? 'متابعة المهام ←' : university
-    ? exploration.selectedTrack ? 'ابدأ المهمة الأولى ←' : 'اختر مسارًا للمتابعة'
-    : 'فهمت الآلية، جهّز مهمتي الأولى ←');
-  text('explore-chat-subtitle', university ? 'اسأل عن المسارات والفروق بينها' : 'نفهم التخصص معك، خطوة بخطوة');
-  byId('explore-question').placeholder = university ? 'وش الفرق بين المسارين؟ وكيف أختار تجربتي؟' : 'اسأل عن التخصص أو عن مصطلح جديد عليك…';
-  renderMessages('explore-messages', exploration.messages, university
-    ? `أهلاً بك في استكشاف مسارات ${major.name}. اسأل عن طبيعة العمل أو الفروق بين الخيارين، ثم اختر المسار الذي تود تجربته بنفسك.`
-    : `أهلاً بك في ${major.name}. لا تحتاج معرفة سابقة؛ اسأل عن أي نقطة في التعريف وسأشرحها لك بمثال بسيط قبل أن تبدأ مهمتك.`);
+  text('orientation-next-title', exploration.selectedTrack?.name || 'اختر المسار الذي تريد تجربته');
+  text('orientation-next-description', '');
+  if (university) start.textContent = task ? 'متابعة المهام' : 'جرّب المسار الآن';
   renderReferences('exploration-references', exploration.references);
+  renderMessages('orientation-messages', exploration.messages,
+    'مرحبًا، يمكنك أن تسأل عن التخصص أو المسار أو معنى المهمة قبل أن تبدأ.');
 }
-function render(snapshot) {
+const guestProgress = window.KhudhaGuestProgress;
+const isGuest = fetch('/api/account', { cache: 'no-store' })
+  .then(response => response.ok ? response.json() : null)
+  .then(account => account ? !account.email : false)
+  .catch(() => false);
+
+async function updateGuestProgress(snapshot, allowNew = true) {
+  if (!await isGuest) return;
+  const id = snapshot?.session?.id;
+  if (id && (allowNew || guestProgress.has(id))) guestProgress.remember(snapshot);
+}
+
+function render(snapshot, allowNewGuestRecord = true) {
+  void updateGuestProgress(snapshot, allowNewGuestRecord);
   state.snapshot = snapshot;
   const session = snapshot.session;
-  show('experience-nav', !!session); show('resume-banner', !!session);
+  show('resume-banner', !!session);
   if (!session) { state.sessionId = null; state.taskId = null; view('home'); return; }
   if (state.sessionId !== session.id) {
     state.sessionId = session.id;
     state.orientationOpen = !snapshot.currentTask;
-    byId('explore-question').value = '';
-    clearFieldError('explore-question');
   }
   const task = snapshot.currentTask;
+  show('task-chat', !!task && !state.orientationOpen);
   const repair = !!snapshot.routingIssue;
   const exploring = !repair && !!snapshot.exploration && (state.orientationOpen || !task);
   show('routing-repair', repair);
   text('routing-repair-message', snapshot.routingIssue || '');
   show('orientation-workspace', exploring); show('task-experience', !exploring);
   if (repair) show('task-experience', false);
-  show('back-to-overview', !!snapshot.exploration && !!task && !exploring);
   text('resume-description', `${session.major ? session.major + ' · ' : ''}${snapshot.exploration?.selectedTrack?.name || session.field?.name || 'استكشاف المسارات'} · ${snapshot.progress.completed} مهام مكتملة`);
   text('field-title', exploring
     ? session.stage === 'university' ? (session.field?.name || `مسارات ${session.major}`) : session.major
     : session.field?.name || session.major);
-  text('student-label', `تجربتك العملية · ${session.stageLabel}`);
   text('experience-guidance', session.stage === 'university'
     ? 'اختر مسارًا من تخصصك، ثم خُض تجربة عملية فيه.'
-    : 'تعرّف، اسأل، ثم خُض التجربة بنفسك.');
-  text('profile-major', session.major ? `${session.stage === 'university' ? 'تخصصك الجامعي' : 'التخصص الذي تستكشفه'}: ${session.major}` : '');
-  show('profile-major', !!session.major);
+    : 'تعرّف على التخصص ثم جرّب مهامه.');
   text('field-overview', session.field?.overview || snapshot.exploration?.major.summary || '');
   text('completed-count', snapshot.progress.completed);
   text('progress-caption', `مكتملة من ${snapshot.progress.total || snapshot.learningPlan?.taskCount || 3}`);
@@ -559,11 +444,14 @@ function render(snapshot) {
   if (repair) {
     text('field-title', session.major || 'تجربتك');
     text('resume-description', `${session.major || 'تجربة سابقة'} · تحتاج بدء التجربة الصحيحة`);
-    show('back-to-overview', false);
     state.taskId = null; state.lastAttempt = null; syncButtons(); return;
   }
   if (snapshot.exploration) renderOrientation(snapshot.exploration, task);
   renderReferences('references', snapshot.references);
+  const studioTask = window.KhudhaContent.tasks[session.field?.slug]?.[task?.number-1];
+  const interactive = !!studioTask && studioTask.title === task?.content.title;
+  byId('workspace').classList.toggle('studio-active', interactive);
+  if (!interactive) state.studio = null;
   const robotTask = !!task && session.field?.slug === 'cs-foundations' && task.number === 1 && task.content?.title === 'وجّه روبوت التوصيل';
   const detectiveTask = !!task && session.field?.slug === 'cs-foundations' && task.number === 2;
   const pythonTask = !!task && session.field?.slug === 'cs-foundations' && task.number === 3;
@@ -578,7 +466,7 @@ function render(snapshot) {
   text('submission-help', pythonTask ? 'عدّل كود Python هنا، ثم اضغط «شغّل البرنامج» في البطاقة أعلاه لتشاهد النتيجة.'
     : detectiveTask ? 'املأ تقرير التحقيق الموجود أعلاه، ثم أرسل النتيجة للمراجعة.'
     : robotTask ? 'اكتب أوامر الخوارزمية بالعربية، سطرًا بسطر، ثم اضغط «تنفيذ الخوارزمية» أعلى المحرر.' : 'اكتب محاولتك هنا، واستخدم بيانات خيالية.');
-  const code = snapshot.inputKind === 'code' || session.field?.slug === 'web-development';
+  const code = snapshot.inputKind === 'code' || (session.field?.slug === 'web-development' && /HTML/.test(task?.content?.instructions?.join(' ') || ''));
   text('submission-kind', pythonTask ? 'محرر Python' : detectiveTask ? 'تقرير التحقيق' : robotTask ? 'محرر الخوارزمية' : code ? 'الكود كنص' : 'محاولتك كنص');
   byId('submission').dir = pythonTask || code ? 'ltr' : robotTask ? 'rtl' : 'auto';
   byId('submission').placeholder = pythonTask ? 'name = "اسمك هنا"\nprint("مرحبًا يا " + name)' : robotTask ? 'ابدأ\n[الاتجاه] [عدد الخانات]\n...\nانتهى' : code ? 'اكتب كود HTML هنا…' : 'اكتب محاولتك وخطوات تفكيرك هنا…';
@@ -588,6 +476,7 @@ function render(snapshot) {
   byId('robot-editor').classList.toggle('is-python', pythonTask);
   if (robotTask || pythonTask) byId('submission').setAttribute('wrap', 'off');
   else byId('submission').removeAttribute('wrap');
+  if (!task) { show('visual-lab', false); delete byId('visual-lab').dataset.taskId; }
   show('empty-task', !task); show('workspace', !!task);
   for (const id of ['step-intro', 'step-task', 'step-review', 'step-next'])
     byId(id).classList.remove('current', 'done');
@@ -597,16 +486,25 @@ function render(snapshot) {
   const changed = state.taskId !== task.id;
   if (changed) { clearFieldError('submission'); clearFieldError('question'); }
   state.taskId = task.id;
+  if (byId('visual-lab').dataset.taskId !== String(task.id)) {
+    if (!interactive) {
+      const lab = byId('visual-lab');
+      lab.className='card';
+      lab.innerHTML='<div class="lab-input"></div><div class="lab-preview"></div><p role="status"></p>';
+    }
+    if (!interactive) window.renderVisualLab(session.field?.slug, task.number, session.id, task.content.title);
+    byId('visual-lab').dataset.taskId = task.id;
+  }
   const content = task.content;
-  text('task-number', `المهمة ${task.number.toLocaleString('ar')} من ${snapshot.progress.total || snapshot.learningPlan?.taskCount || 3}`);
+  text('task-number', `المهمة ${task.number.toLocaleString('en-US')} من ${snapshot.progress.total || snapshot.learningPlan?.taskCount || 3}`);
   text('task-title', content.title);
   text('task-source', content.source === 'prepared' ? 'مهمة من خطة تجربتك' : content.source === 'template' ? 'مهمة وتلميح محضّران' : content.source === 'guided' ? 'مهمة محضّرة بتلميح الوكيل' : 'جهّزها الوكيل لك');
   show('fallback-note', content.source === 'template');
-  list('instructions', content.instructions);
+  list('instructions', session.field?.slug==='cs-foundations' ? ['ماذا تتعلم؟ '+window.KhudhaContent.csGoals[task.number-1],...content.instructions] : content.instructions);
   list('criteria', content.criteria);
   text('deliverable', content.deliverable); text('starter-hint', content.hint);
 
-  const attempt = snapshot.latestAttempt;
+  const attempt = snapshot.latestAttempt?.taskId === task.id ? snapshot.latestAttempt : null;
   state.lastAttempt = attempt ? { id: attempt.id, submission: attempt.submission, status: attempt.status } : null;
   const accepted = task.status === 'Completed' && attempt?.status === 'Reviewed' && attempt.review?.completed;
   if (accepted) {
@@ -621,6 +519,18 @@ function render(snapshot) {
     byId('submission').value = readDraft(task.id) ?? attempt?.submission ?? (pythonTask ? window.KhudhaPythonIntro?.starterCode : code ? content.starterCode : '') ?? '';
     byId('question').value = '';
     text('draft-status', 'تُحفظ المسودة في هذا المتصفح.');
+  }
+  const acceptedId = accepted ? attempt.id : null;
+  if (interactive && (changed || !state.studio || state.studioAcceptedId !== acceptedId)) {
+    state.studioAcceptedId = acceptedId;
+    state.studio = window.KhudhaStudio.mount(byId('visual-lab'), session.field.slug, task.number, task.id, value => {
+      byId('submission').value = value;
+      byId('submission').dispatchEvent(new Event('input'));
+    }, accepted, attempt?.imageUrl, attempt?.submission);
+  }
+  if (interactive) {
+    text('task-source', ['سهلة','متوسطة','صعبة'][task.number-1]+' · '+studioTask.minutes+' دقيقة');
+    if (!accepted && state.studio.validateSilent()) byId('submission').value = state.studio.summary();
   }
   if (robotTask) window.KhudhaRobotMaze?.mount(task.id, byId('submission').value);
   if (detectiveTask) window.KhudhaDetective?.mount(task.id, byId('submission').value);
@@ -640,10 +550,36 @@ function render(snapshot) {
   show('course-complete-card', !!snapshot.experienceComplete);
   byId('step-task').classList.add(review ? 'done' : 'current');
   if (review) {
-    text('review-status', review.completed ? 'حققت معايير المهمة ✓' : 'خطوة أخرى وتوصل');
-    list('strengths', review.strengths); list('improvements', review.improvements);
-    show('strengths-section', review.strengths.length > 0);
-    show('improvements-section', review.improvements.length > 0);
+    text('review-status', review.completed
+      ? 'حققت معايير المهمة ✓'
+      : 'لم تجتز المهمة بعد. عدّل إجابتك وفق الملاحظات ثم أعد المراجعة.');
+    const strengths = review.strengths.filter(item => !/^استوفيت المعيار/.test(item.trim()));
+    const details = review.criteriaResults || [];
+    byId('criterion-results').replaceChildren(...details.map(result => {
+      const row = document.createElement('li');
+      row.className = 'criterion-result';
+      const status = document.createElement('span');
+      status.className = 'small-badge';
+      status.textContent = ({
+        met: 'متحقق', missing: 'ناقص', 'needs-improvement': 'يحتاج تعديلًا', pending: 'بانتظار مراجعة التبرير'
+      })[result.status] || 'قيد المراجعة';
+      const title = document.createElement('strong');
+      title.textContent = result.criterion;
+      row.append(status, title);
+      for (const excerpt of result.evidence || []) {
+        const evidence = document.createElement('blockquote');
+        evidence.textContent = excerpt;
+        row.append(evidence);
+      }
+      const feedback = document.createElement('p');
+      feedback.textContent = result.feedback;
+      row.append(feedback);
+      return row;
+    }));
+    show('criterion-results', details.length > 0);
+    list('strengths', strengths); list('improvements', review.improvements);
+    show('strengths-section', details.length === 0 && strengths.length > 0);
+    show('improvements-section', details.length === 0 && review.improvements.length > 0);
     text('review-hint', review.hint);
     byId('step-review').classList.add(review.completed ? 'done' : 'current');
   }
@@ -662,34 +598,17 @@ function render(snapshot) {
   syncButtons();
 }
 
+function navbarRoute() {
+  const target = location.hash.slice(1);
+  if (target === 'home') { view('home'); window.scrollTo(0, 0); }
+  else if (target === 'my-experience') view('experience');
+  else if (['home-majors', 'how', 'start-section'].includes(target)) openHomeSection(target);
+}
+window.addEventListener('hashchange', navbarRoute);
 byId('home-nav').addEventListener('click', () => view('home'));
-for (const name of ['first', 'second']) byId(`demo-${name}`).addEventListener('click', () => {
-  const major = state.snapshot?.exploration?.major;
-  if (!major || !discoveryExamples[major.slug]) return;
-  const selected = discoveryState(major);
-  selected[name] = !selected[name];
-  renderDiscoveryDemo(major);
-});
-byId('demo-ask').addEventListener('click', () => {
-  const example = discoveryExamples[state.snapshot?.exploration?.major?.slug];
-  if (state.busy || !example) return;
-  if (!byId('explore-question').value.trim()) {
-    byId('explore-question').value = example.question;
-    clearFieldError('explore-question');
-  }
-  byId('explore-question').focus();
-  byId('explore-question').scrollIntoView({ behavior: 'smooth', block: 'center' });
-});
+
 byId('brand-home').addEventListener('click', () => view('home'));
 byId('footer-home').addEventListener('click', () => { view('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-byId('nav-explore').addEventListener('click', () => openHomeSection('home-majors'));
-byId('nav-how').addEventListener('click', () => openHomeSection('how'));
-byId('footer-how').addEventListener('click', () => openHomeSection('how'));
-for (const id of ['nav-start', 'footer-start'])
-  byId(id).addEventListener('click', () => {
-    openHomeSection('start-section');
-    if (!state.busy) byId(byId('stage').value ? 'major-input' : 'stage-trigger').focus();
-  });
 byId('nav-menu-toggle').addEventListener('click', () => {
   const open = byId('nav-menu-toggle').getAttribute('aria-expanded') !== 'true';
   byId('nav-menu-toggle').setAttribute('aria-expanded', String(open));
@@ -703,11 +622,11 @@ for (const id of ['main-navigation', 'nav-menu-toggle'])
       byId('nav-menu-toggle').focus();
     }
   });
+for(const slug of ['graphic','arch']) byId('home-major-'+slug).addEventListener('click',()=>exploreHomeMajor(slug));
 byId('home-major-cs').addEventListener('click', () => exploreHomeMajor('computer-science'));
 byId('home-major-business').addEventListener('click', () => exploreHomeMajor('business-administration'));
 byId('experience-nav').addEventListener('click', () => view('experience'));
 byId('resume-button').addEventListener('click', () => view('experience'));
-byId('new-experience').addEventListener('click', () => { view('home'); byId('stage-trigger').focus(); });
 byId('finish-experience').addEventListener('click', () => { view('home'); byId('stage-trigger').focus(); });
 byId('repair-session-button').addEventListener('click', async () => {
   if (state.busy) return;
@@ -720,9 +639,6 @@ byId('repair-session-button').addEventListener('click', async () => {
     view('experience');
   } catch (error) { notice(error.message); }
   finally { busy(false); }
-});
-byId('back-to-overview').addEventListener('click', () => {
-  saveDraft(); state.orientationOpen = true; render(state.snapshot); view('experience');
 });
 byId('stage').addEventListener('change', applyStageChange);
 byId('stage-trigger').addEventListener('click', () => {
@@ -795,8 +711,7 @@ document.addEventListener('pointerdown', event => {
   if (!byId('stage-combobox').contains(event.target)) closeStageOptions();
   if (!byId('major-combobox').contains(event.target)) closeMajorOptions();
 });
-for (const id of ['question', 'explore-question'])
-  byId(id).addEventListener('input', () => clearFieldError(id));
+byId('question').addEventListener('input', () => clearFieldError('question'));
 byId('submission').addEventListener('input', () => {
   clearFieldError('submission');
   if (!byId('robot-lab').hidden) window.KhudhaRobotMaze?.onEdit();
@@ -858,31 +773,32 @@ byId('orientation-generate-button').addEventListener('click', () => {
   } else generate();
 });
 
+byId('orientation-question-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (state.busy) return;
+  const input = byId('orientation-question');
+  const question = input.value.trim();
+  if (!question) { notice('اكتب سؤالك أولاً.'); input.focus(); return; }
+  notice(); busy(true, 'يرد وكيل خُضها على سؤالك…');
+  try {
+    const snapshot = await api('/api/session/chat', { question });
+    input.value = '';
+    render(snapshot);
+  } catch (error) { notice(error.message); }
+  finally { busy(false); }
+});
+
 async function selectTrack(trackSlug) {
   if (state.busy || !state.snapshot?.exploration?.canChooseTrack) return;
   notice(); busy(true, 'نحفظ المسار الذي اخترته…');
   try {
     render(await api('/api/session/track', { trackSlug }));
-    byId('learning-plan-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    byId('orientation-generate-button').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   catch (error) { notice(error.message); }
   finally { busy(false); }
 }
 
-byId('explore-question-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (state.busy || !state.snapshot?.exploration) return;
-  if (!validateField('explore-question')) return;
-  const question = byId('explore-question').value.trim();
-  notice(); busy(true, state.snapshot.session.stage === 'university' ? 'الوكيل يوضح لك المسارات…' : 'الوكيل يوضح لك التخصص…');
-  try {
-    render(await api('/api/session/chat', { question }));
-    byId('explore-question').value = '';
-  } catch (error) {
-    notice(error.message);
-    try { render(await api('/api/session')); } catch { }
-  } finally { busy(false); }
-});
 
 window.KhudhaRobotMaze?.init();
 window.KhudhaDetective?.init();
@@ -895,6 +811,10 @@ byId('attempt-form').addEventListener('submit', async event => {
     const feedback = window.KhudhaDetective?.validate();
     if (feedback) { notice(feedback); return; }
   }
+  if (state.studio) {
+    if (!state.studio.validate()) return;
+    byId('submission').value = state.studio.summary();
+  }
   if (!validateField('submission')) return;
   const submission = byId('submission').value.trim();
   const existing = state.lastAttempt;
@@ -903,7 +823,12 @@ byId('attempt-form').addEventListener('submit', async event => {
   state.lastAttempt = { id: requestId, submission, status: 'Pending' };
   saveDraft(); notice(); busy(true, 'نحفظ محاولتك، والوكيل يراجعها وفق المعايير…');
   try {
-    render(await api(`/api/tasks/${state.taskId}/attempts`, { requestId, submission }));
+    render(await api(`/api/tasks/${state.taskId}/attempts`, { requestId, submission, image:state.studio?.image() }));
+    await updateGuestProgress(state.snapshot);
+    if (state.snapshot?.experienceComplete) {
+      location.assign('/progress/?result=1');
+      return;
+    }
     byId('review-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (error) {
     if (error.details?.attemptId) state.lastAttempt.id = error.details.attemptId;
@@ -930,11 +855,53 @@ async function boot() {
   busy(true, 'نجهّز تجربتك…'); notice();
   try {
     state.catalog = await api('/api/catalog');
+    if (!Array.isArray(state.catalog) || !state.catalog.length) throw new Error('الخادم لم يُرجع قائمة التخصصات. تحقق من مخرجات تشغيل المشروع.');
     updateMajorField();
-    if (state.catalog.length !== 2) throw new Error('تعذر تجهيز التخصصين. تأكد من اتصال قاعدة البيانات ثم أعد التحميل.');
-    const snapshot = await api('/api/session'); render(snapshot);
-    if (snapshot.session) view('experience');
+    const snapshot = await api('/api/session'); render(snapshot, false);
+    if (location.hash) navbarRoute();
+    else if (snapshot.session) view('experience');
   } catch (error) { notice(error.message); }
   finally { busy(false); }
 }
 boot();
+
+const majorCards = [...document.querySelectorAll('.major-preview')];
+let pinnedMajor = null;
+let hoveredMajor = null;
+
+function paintMajorGallery() {
+  const active = hoveredMajor || pinnedMajor;
+  for (const card of majorCards) {
+    const toggle = card.querySelector('.major-preview-toggle');
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+    const expanded = card === active;
+    panel.hidden = !expanded;
+    card.classList.toggle('is-expanded', expanded);
+    toggle.setAttribute('aria-expanded', String(expanded));
+  }
+}
+
+for (const card of majorCards) {
+  card.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && matchMedia('(hover: hover)').matches) {
+      hoveredMajor = card;
+      paintMajorGallery();
+    }
+  });
+  card.addEventListener('pointerleave', () => {
+    if (hoveredMajor === card) hoveredMajor = null;
+    paintMajorGallery();
+  });
+  card.addEventListener('click', event => {
+    if (event.target.closest('.path-bottom')) return;
+    pinnedMajor = pinnedMajor === card ? null : card;
+    hoveredMajor = null;
+    paintMajorGallery();
+  });
+  card.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      pinnedMajor = hoveredMajor = null;
+      paintMajorGallery();
+    }
+  });
+}

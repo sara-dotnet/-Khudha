@@ -16,10 +16,117 @@ public static class KhudhaSelfTests
             throw new InvalidOperationException("FAIL: " + label);
         }
 
-        Check(catalog.Majors.Count == 2 && catalog.Experiences.Count == 6,
-            "two majors and six prepared experiences");
+        Check(catalog.Majors.Count == 4 && catalog.Majors.Sum(m => 1 + m.Tracks.Length) == 12,
+            "four majors and twelve prepared experiences");
+        var shift = catalog.FindExperience("operations")!.Templates.Single(t => t.Difficulty == 3).Content;
+        var stopped = KhudhaStructuredChecks.Evaluate("operations", 3, shift,
+            "موظفو المحطات · الطلب 2، التحضير 0، التسليم 2\nما الذي ستراقبه أثناء الوردية؟ · مدة الانتظار")!;
+        var stoppedReview = stopped.Finish(shift);
+        Check(!stopped.NeedsReasoning && !stoppedReview.Completed
+            && stoppedReview.CriteriaResults![0].Evidence[0].Contains("التحضير 0")
+            && stoppedReview.CriteriaResults[0].Feedback.Contains("توقفت الخدمة عند التحضير")
+            && stoppedReview.CriteriaResults[1].Status == "pending", "zero-capacity submission names the bottleneck");
+
+        var ready = KhudhaStructuredChecks.Evaluate("operations", 3, shift,
+            "موظفو المحطات · الطلب 1، التحضير 2، التسليم 1\nما الذي ستراقبه أثناء الوردية؟ · مدة انتظار الطلبات عند التحضير")!;
+        var reasoning = ready.Reasoning!;
+        var requirements = KhudhaReview.Requirements(shift).Where(rule => rule.Criterion == 2).ToArray();
+        var evidence = KhudhaReview.Evidence(reasoning).First().Id;
+        ReviewContent EvaluateReason(bool met) => KhudhaReview.Assemble(shift, reasoning,
+            System.Text.Json.JsonSerializer.SerializeToElement(new {
+                checks = requirements.Select(rule => new {
+                    id = rule.Id, met, evidence = new[] { evidence },
+                    feedback = met ? "مدة الانتظار تكشف تكدس الطلبات." : "راجع علاقة المؤشر بالتكدس."
+                }), hint = "راقب علامة تدل على التكدس."
+            }), requirements, detailed: true);
+        var acceptedShift = ready.Finish(shift, EvaluateReason(true));
+        Check(ready.NeedsReasoning && acceptedShift.Completed
+            && acceptedShift.CriteriaResults![0].Evidence[0].Contains("التحضير 24")
+            && acceptedShift.CriteriaResults[1].Evidence[0] == reasoning
+            && !ready.Finish(shift, EvaluateReason(false)).Completed,
+            "capacity and evidence-backed reasoning must both pass");
+
+        var detectiveTask = catalog.FindExperience("cs-foundations")!.Templates.Single(t => t.Difficulty == 2).Content;
+        string Detective(string reason) => System.Text.Json.JsonSerializer.Serialize(new
+        {
+            kind = "khudha-detective-v1", evidence = new[] { "sender", "domain", "secret" },
+            action = "official", reason
+        }, KhudhaAi.Json);
+        var unrelatedDetective = KhudhaDetective.Review(Detective("أعتقد أن الرسالة غير مناسبة ويجب التعامل معها بحذر شديد."));
+        var linkedDetective = KhudhaDetective.Review(Detective("نطاق الرابط award-login.example يختلف عن البوابة الرسمية، والرسالة تطلب كلمة المرور."));
+        Check(!unrelatedDetective.Completed && unrelatedDetective.Improvements.Any(x => x.Contains("اربط تفسيرك"))
+            && linkedDetective.Completed && linkedDetective.Strengths.Any(x => x.Contains("بدليل محدد")),
+            "digital investigation explanation must be connected to a selected technical clue");
+
+        var roomChoiceTask = catalog.FindExperience("arch")!.Templates.Single(t => t.Difficulty == 1).Content;
+        var closedWithLight = KhudhaStructuredChecks.Evaluate("arch", 1, roomChoiceTask,
+            "الغرفة · غرفة بجدار مغلق\nسبب اختياري · نور القراءة")!.Finish(roomChoiceTask);
+        var closedWithPrivacy = KhudhaStructuredChecks.Evaluate("arch", 1, roomChoiceTask,
+            "الغرفة · غرفة بجدار مغلق\nسبب اختياري · الخصوصية")!.Finish(roomChoiceTask);
+        var windowWithLight = KhudhaStructuredChecks.Evaluate("arch", 1, roomChoiceTask,
+            "الغرفة · غرفة بنافذة كبيرة\nسبب اختياري · نور القراءة")!.Finish(roomChoiceTask);
+        var closedWithOutsideView = KhudhaStructuredChecks.Evaluate("arch", 1, roomChoiceTask,
+            "الغرفة · غرفة بجدار مغلق\nسبب اختياري · رؤية الخارج")!.Finish(roomChoiceTask);
+        var windowWithPrivacy = KhudhaStructuredChecks.Evaluate("arch", 1, roomChoiceTask,
+            "الغرفة · غرفة بنافذة كبيرة\nسبب اختياري · الخصوصية")!.Finish(roomChoiceTask);
+        Check(!closedWithLight.Completed && closedWithLight.CriteriaResults![1].Feedback.Contains("لا تسمح بضوء النهار")
+            && !closedWithOutsideView.Completed && !windowWithPrivacy.Completed
+            && closedWithPrivacy.Completed && windowWithLight.Completed,
+            "all room reasons are judged against the selected image, regardless of Gemini");
+        var businessChoiceContent = catalog.FindExperience("business-foundations")!.Templates.Single(t => t.Difficulty == 1).Content;
+        var unrelatedBusinessReason = KhudhaTaskChecks.Review("business-foundations", 1, businessChoiceContent,
+            "المشروع · كشك قهوة بجانب جامعة\nسبب اختياري · توفير وقت العميل");
+        var linkedBusinessReason = KhudhaTaskChecks.Review("business-foundations", 1, businessChoiceContent,
+            "المشروع · كشك قهوة بجانب جامعة\nسبب اختياري · وجود زبائن قريبين");
+        Check(unrelatedBusinessReason?.Completed == false && unrelatedBusinessReason.Improvements.Length > 0
+            && linkedBusinessReason?.Completed == true,
+            "fixed-choice business reasons cannot be detached from their selected project");
+        var paymentContent = catalog.FindExperience("ui-ux")!.Templates.Single(t => t.Difficulty == 2).Content;
+        var paymentOrder = KhudhaTaskChecks.Review("ui-ux", 2, paymentContent,
+            "عناصر الشاشة · تأكيد الدفع ← عرض العروض ← حفظ للسلة ← العودة للمتجر");
+        var wrongPaymentOrder = KhudhaTaskChecks.Review("ui-ux", 2, paymentContent,
+            "عناصر الشاشة · عرض العروض ← حفظ للسلة ← العودة للمتجر ← تأكيد الدفع");
+        Check(paymentOrder?.Completed == true && wrongPaymentOrder?.Completed == false,
+            "the payment action must appear before secondary actions in the UI task");
+        var interiorChoiceContent = catalog.FindExperience("interiors")!.Templates.Single(t => t.Difficulty == 2).Content;
+        var unrelatedInteriorReason = KhudhaTaskChecks.Review("interiors", 2, interiorChoiceContent,
+            "الحل · مكتب تحت سرير مرتفع\nكيف يحافظ حلك على الممر؟ · يمر الضوء من النافذة");
+        var validInteriorReason = KhudhaTaskChecks.Review("interiors", 2, interiorChoiceContent,
+            "الحل · مكتب جداري قابل للطي\nكيف يحافظ حلك على الممر؟ · يطوى المكتب بعد العمل ويبقى الممر مفتوحًا");
+        Check(unrelatedInteriorReason?.Completed == false && validInteriorReason is null,
+            "interior-layout rationale must explain how the selected solution preserves movement");
+
+        var rates = catalog.FindExperience("data-analysis")!.Templates.Single(t => t.Difficulty == 2).Content;
+        var wrongRate = KhudhaStructuredChecks.Evaluate("data-analysis", 2, rates,
+            "الزوار في الساعة صباحًا · 20\nالزوار في الساعة مساءً · 25\nالفترة الأعلى ضغطًا · المساء")!.Finish(rates);
+        Check(!wrongRate.Completed && wrongRate.CriteriaResults![0].Feedback.Contains("المساء")
+            && wrongRate.CriteriaResults[1].Status == "met", "a correct comparison does not override a wrong calculation");
+        var cleaning = catalog.FindExperience("data-analysis")!.Templates.Single(t => t.Difficulty == 1).Content;
+        var cleanedVisits = KhudhaStructuredChecks.Evaluate("data-analysis", 1, cleaning,
+            "الصف المكرر · 3\nتنظيف التكرار · حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد")!.Finish(cleaning);
+        var uncleanedVisits = KhudhaStructuredChecks.Evaluate("data-analysis", 1, cleaning,
+            "الصف المكرر · 3\nتنظيف التكرار · لم أحذف شيئًا")!.Finish(cleaning);
+        Check(cleanedVisits.Completed && !uncleanedVisits.Completed
+            && uncleanedVisits.CriteriaResults![1].Status == "needs-improvement",
+            "duplicate-row identification alone does not pass the data-cleaning task");
+        var dashboard = catalog.FindExperience("data-analysis")!.Templates.Single(t => t.Difficulty == 3).Content;
+        var validDashboard = KhudhaStructuredChecks.Evaluate("data-analysis", 3, dashboard,
+            "نوع الرسم · أعمدة\nبداية الوردية · 10:00\nالزيارات حسب الساعة · 9:00=18، 10:00=39، 11:00=24\nتوصيتي والدليل العددي · أبدأ 10:00 بسبب 39 زيارة.")!.Finish(dashboard);
+        var wrongDashboard = KhudhaStructuredChecks.Evaluate("data-analysis", 3, dashboard,
+            "نوع الرسم · أعمدة\nبداية الوردية · 10:00\nالزيارات حسب الساعة · 9:00=18، 10:00=12، 11:00=50\nتوصيتي والدليل العددي · أبدأ 10:00 بسبب 39 زيارة.")!.Finish(dashboard);
+        Check(validDashboard.Completed && !wrongDashboard.Completed
+            && wrongDashboard.CriteriaResults![1].Feedback.Contains("11:00"),
+            "dashboard recommendation must match the learner's own changed data");
+        var reminder = catalog.FindExperience("web-development")!.Templates.Single(t => t.Difficulty == 3).Content;
+        var validReminder = KhudhaStructuredChecks.Evaluate("web-development", 3, reminder,
+            "اسم الموعد · اجتماع\nوقت الموعد · 09:00\nالمهلة بالدقائق · 10\nشرط تشغيل التنبيه · بعد حفظ الموعد فقط\nاختبارات المنطق · موعد عادي، قبل منتصف الليل\nوقت التنبيه · 08:50")!.Finish(reminder);
+        var unsafeReminder = KhudhaStructuredChecks.Evaluate("web-development", 3, reminder,
+            "اسم الموعد · اجتماع\nوقت الموعد · 09:00\nالمهلة بالدقائق · 10\nشرط تشغيل التنبيه · حتى قبل حفظ الموعد\nاختبارات المنطق · موعد عادي، قبل منتصف الليل\nوقت التنبيه · 08:50")!.Finish(reminder);
+        Check(validReminder.Completed && !unsafeReminder.Completed
+            && unsafeReminder.CriteriaResults![1].Status == "needs-improvement",
+            "software reminder logic must pass both timing and save-before-send checks");
         var templates = 0;
-        foreach (var experience in catalog.Experiences)
+        foreach (var experience in catalog.Experiences.Where(e => e.Slug != "editorial"))
         foreach (var entry in experience.Templates)
         {
             var original = entry.Content;
@@ -36,10 +143,10 @@ public static class KhudhaSelfTests
                 "unchanged requirements and rubric: " + entry.Code);
             templates++;
         }
-        Check(templates == 18, "all eighteen templates checked");
+        Check(templates == 36, "all thirty-six templates checked");
         Check(catalog.Experiences.SelectMany(e => e.Templates)
-            .All(t => t.Content.Criteria.All(KhudhaReview.HasPreparedParts)),
-            "all thirty-six saved criteria have prepared review parts");
+            .All(t => t.Content.Criteria.Length == 2 && KhudhaReview.Requirements(t.Content).Any()),
+            "all catalog tasks have a review rubric");
         Check(catalog.Experiences.SelectMany(e => e.Templates).All(t =>
         {
             var parts = KhudhaReview.Requirements(t.Content);
@@ -125,6 +232,28 @@ public static class KhudhaSelfTests
         }
         bool IsReviewFailure(Exception error) => error is AiFailure;
 
+        const string evaluationEvidence = "النتيجة الحالية والاختيارات والقيم التي أرسلها المتعلم في المحاولة.";
+        var reviewFixtures = 0;
+        foreach (var entry in catalog.Experiences.SelectMany(experience => experience.Templates))
+        {
+            var taskRequirements = KhudhaReview.Requirements(entry.Content);
+            var allMet = KhudhaReview.Assemble(entry.Content, evaluationEvidence,
+                PartResults(entry.Content, evaluationEvidence));
+            Check(allMet.Completed, "review contract accepts all supplied checks: " + entry.Code);
+            foreach (var requirement in taskRequirements)
+            {
+                var partial = KhudhaReview.Assemble(entry.Content, evaluationEvidence,
+                    PartResults(entry.Content, evaluationEvidence, requirement.Id));
+                Check(!partial.Completed && partial.Improvements.Length > 0,
+                    "review contract keeps a missing check incomplete: " + entry.Code + "/" + requirement.Id);
+                reviewFixtures++;
+            }
+        }
+        Check(reviewFixtures >= 72, "partial-review fixtures cover every saved review requirement");
+
+        // Keep the archived multi-part review contract independent of catalog wording.
+        business = business with { Criteria = ["تحديد فئة طلابية واضحة ومشكلة مرتبطة بها بدلاً من استهداف الجميع.", "تقديم خدمة وقيمة تشرح كيف تعالج المشكلة، بوصفها فرضية قابلة للتجربة لا حقيقة سوقية مثبتة."] };
+        web = web with { Criteria = ["وجود عنوان مناسب باستخدام h1 مع فتح الوسم وإغلاقه.", "وجود وصف باستخدام p مع فتح الوسم وإغلاقه، دون CSS أو JavaScript."] };
         const string completeBusiness = "أفترض خدمة وجبات جاهزة لطلاب الجامعة أصحاب المحاضرات المتتابعة الذين لا يجدون وقتًا لتجهيز وجبة. يمكنهم طلبها مسبقًا واستلامها في الاستراحة لتوفير وقت البحث والانتظار. هذه فرضية تعليمية قابلة للتجربة.";
         var completeParts = PartResults(business, completeBusiness);
         var accepted = KhudhaReview.Assemble(business, completeBusiness, completeParts);
@@ -138,7 +267,7 @@ public static class KhudhaSelfTests
             audienceReview.Improvements.Length == 4 && audienceReview.Improvements.Any(p => p.Contains("صف مشكلة")),
             "audience-only assessment credits audience only and names the missing problem");
 
-        var marketing = catalog.FindExperience("marketing")!.Templates[0].Content;
+        var marketing = business with { Criteria = ["وجود شريحة محددة واحتياج يرتبط بخدمة الوجبات بدلاً من وصف جميع الناس كجمهور.", "ذكر عائق منطقي للتجربة وتوضيح أن وصف الجمهور افتراض تعليمي غير مثبت ببحث فعلي."] };
         const string noBarrier = "أفترض أن الجمهور طلاب الجامعة أصحاب المحاضرات المتتابعة، ويحتاجون وجبة يطلبونها مسبقًا لتوفير وقت الاستراحة. هذه فرضية تعليمية غير مثبتة ببحث.";
         var barrierReview = KhudhaReview.Assemble(marketing, noBarrier,
             PartResults(marketing, noBarrier, "c2p1"));

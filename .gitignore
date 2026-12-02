@@ -428,3 +428,7 @@ FodyWeavers.xsd
 **/bin/
 **/obj/
 *.before-ui.txt
+
+# Local app data, data-protection keys, and credential files
+**/App_Data/
+**/secrets.json

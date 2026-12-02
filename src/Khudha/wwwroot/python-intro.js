@@ -17,7 +17,7 @@
       if (assignment) {
         if (name !== null) return {error: `السطر ${i + 1}: اكتفِ بتعريف الاسم مرة واحدة.`};
         name = assignment[2].trim();
-        if (!name) return {error: `السطر ${i + 1}: اكتبي اسمًا بين علامتي الاقتباس.`};
+        if (!name) return {error: `السطر ${i + 1}: اكتب اسمًا بين علامتي الاقتباس.`};
         continue;
       }
       const print = line.match(/^print\(\s*(["'])([^"'\\\r\n]*)\1\s*\+\s*name\s*\)$/u);
@@ -27,15 +27,15 @@
         prefix = print[2]; printed = true;
         continue;
       }
-      return {error: `السطر ${i + 1}: استخدمي name = "سارة" و print("مرحبًا يا " + name) كما في المثال.`};
+      return {error: `السطر ${i + 1}: استخدم name = "سارة" و print("مرحبًا يا " + name) كما في المثال.`};
     }
-    if (name === null) return {error: 'أضيفي سطر تعريف name أولًا.'};
-    if (!printed) return {error: 'أضيفي أمر print لعرض الاسم.'};
+    if (name === null) return {error: 'أضف سطر تعريف name أولًا.'};
+    if (!printed) return {error: 'أضف أمر print لعرض الاسم.'};
     const placeholder = ['اسمك هنا', 'اكتب اسمك هنا', 'اسمك', 'your name', 'student'].includes(name.toLowerCase());
-    if (placeholder) return {error: 'غيري «اسمك هنا» إلى اسم تختارينه أو اسم مستعار، ثم شغّلي الكود.'};
+    if (placeholder) return {error: 'غيّر «اسمك هنا» إلى اسم تختاره أو اسم مستعار، ثم شغّل الكود.'};
     const message = prefix + name;
     if (!/(مرحب|أهل|اهل|سلام|hello)/iu.test(message))
-      return {error: 'اكتبي كلمة ترحيب داخل print مثل «مرحبًا يا ».'};
+      return {error: 'اكتب كلمة ترحيب داخل print مثل «مرحبًا يا ».'};
     return {message};
   }
   function announce(message, tone) {
@@ -51,12 +51,12 @@
     return result;
   }
   function onEdit() {
-    if (taskId !== null) announce('الكود تغيّر. اضغطي «شغّل البرنامج» لعرض الناتج الجديد.', 'neutral');
+    if (taskId !== null) announce('الكود تغيّر. اضغط «شغّل البرنامج» لعرض الناتج الجديد.', 'neutral');
   }
   function mount(id) {
     if (taskId !== id) {
       taskId = id;
-      announce('نافذة المخرجات جاهزة. غيّري الاسم في الكود ثم اضغطي تشغيل.', 'neutral');
+      announce('نافذة المخرجات جاهزة. غيّر الاسم في الكود ثم اضغط تشغيل.', 'neutral');
     }
   }
   function deactivate() {
