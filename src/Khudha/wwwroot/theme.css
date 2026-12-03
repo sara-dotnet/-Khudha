@@ -1,0 +1,16 @@
+/* Shared appearance. The light theme keeps Khudha's existing palette. */
+:root[data-theme="dark"]{color-scheme:dark;--bg:#15131a;--paper:#211d28;--panel:#292430;--ink:#f4f1f8;--muted:#c4bbd0;--line:#494052;--purple:#ac86e4;--accent:#c3a7e6;--soft:#342941;--dark:#100e15;--secondary:#b7afc1;--track:#3c3545;--primary:#ac86e4;--text:#f4f1f8;--border:#494052;--surface:#211d28;--text-muted:#c4bbd0}
+html[data-theme="dark"] body{background:var(--bg)!important;color:var(--ink)!important}
+html[data-theme="dark"] :is(header,.site-header,.khudha-home-header,.top){background:#15131af5!important;border-color:var(--line)!important;color:var(--ink)}
+html[data-theme="dark"] :is(.card,.settings-panel,.path,.major-card,.track-card,.choice-list,.major-options,.choice-options,.auth-inner,.auth-dialog,.auth-shell,.hero-copy-panel,.comparison,.interest,.summary-card,.experience-card,.panel,.modal,.editor,.lab,.finish,.orientation-next,.task-card,.submission-card,.assistant-card,.overview,.worked-example,.intro-card,.curriculum-card,.lesson-card,.visual-lab,.studio-panel,.settings-card,.feature-panel,.feature-hero,.value-panel,.ai-block,.start-section,.bento-intro){background-color:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important}
+html[data-theme="dark"] :is(input,select,textarea,.choice-trigger,.major-input,.major-toggle){background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+html[data-theme="dark"] :is(p,.muted,.small,.field-hint,.track-description,.track-example,.instructions,.hero-note){color:var(--muted)}
+html[data-theme="dark"] :is(h1,h2,h3,h4,label,legend,.brandname,.navlinks a,.nav-link,.nav-main a){color:var(--ink)}
+html[data-theme="dark"] :is(.navlinks a.active,.nav-link.active,.choice-option[aria-selected=true],.major-option[aria-selected=true],.tag,.iconbox,.section-index){background:var(--soft)!important;color:var(--purple)!important}
+html[data-theme="dark"] :is(.feature-panel)::before{background:var(--paper)!important}
+html[data-theme="dark"] :is(.button.secondary,.btn.white,.btn.ghost,.quiet,.choice-option,.major-option,.theme-choice,.upload-button){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] :is(.profile-primary,.auth-primary,.button.primary,.btn:not(.white):not(.ghost):not(.dark)){background:#7953b6;color:#fff}
+html[data-theme="dark"] :is(.auth-visual,.feature-image){background-color:var(--paper)}
+html[data-theme="dark"] :is(.choice-option:hover,.major-option:hover,.theme-choice:has(input:checked),.starter-hint,.deliverable,.inline-note,.message,.references,.learning-task-outline){background-color:var(--soft);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] :is(.auth-dialog)::backdrop{background:#000b;backdrop-filter:blur(8px)}
+.auth-avatar{overflow:hidden}.auth-avatar img{display:block;width:100%;height:100%;object-fit:cover}

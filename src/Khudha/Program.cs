@@ -72,6 +72,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseRateLimiter();
+app.MapKhudhaProfile();
 var accounts = app.MapGroup("/api/account").AddEndpointFilter(async (invocation, next) =>
 {
     invocation.HttpContext.Response.Headers.CacheControl = "no-store";
