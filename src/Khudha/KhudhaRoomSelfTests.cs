@@ -10,9 +10,12 @@ internal static class KhudhaRoomSelfTests
         var audit=KhudhaRoomChecks.Inspect(Valid);
         Check(audit.Valid,"valid room with rotated wardrobe and functional circulation");
         Check(KhudhaRoomChecks.Inspect(Alternative).Valid,"different layout with rotated bed also accepted");
-        Check(!KhudhaRoomChecks.Inspect(Alter(0,"size",20)).Valid,"tiny bed cannot bypass collision checks");
+        Check(!KhudhaRoomChecks.Inspect(Alter(0,"size",20)).Valid,"altered sizes cannot bypass fixed furniture geometry");
+        Check(!KhudhaRoomChecks.Inspect(Alter(0,"size",120)).Valid,"enlarged furniture requires refreshing the old editor");
         Check(!KhudhaRoomChecks.Inspect(Alter(0,"x",430)).Valid,"furniture outside the room is rejected");
         Check(!KhudhaRoomChecks.Inspect(Alter(2,"rotation",0)).Valid,"wardrobe facing the wall is rejected");
+        var facingWall=KhudhaRoomChecks.Inspect(Alter(2,"rotation",0));
+        Check(facingWall.Errors.Count(e=>e.Contains("الخزانة"))==1,"wardrobe facing a wall produces one clear cause without a duplicate route error");
         Check(!KhudhaRoomChecks.Inspect(Alter(3,"size",32)).Valid,"door too narrow for the exercise is rejected");
         var crossing=JsonNode.Parse(Valid)!.AsArray();crossing[4]!["x"]=420;crossing[4]!["y"]=115;crossing[4]!["wall"]="east";
         Check(KhudhaRoomChecks.Inspect(crossing.ToJsonString()).Errors.Any(e=>e.Contains("فتحتا الباب")),"door and window cannot occupy the same wall opening");
@@ -27,6 +30,7 @@ internal static class KhudhaRoomSelfTests
             StructuredTaskReview Review(string text)=>KhudhaStructuredChecks.Evaluate(slug,3,task,text)!;
             var missing=Review(Submission("الجدار الشرقي","","الجدار الشمالي",""));
             Check(!missing.Finish(task).Completed&&missing.Results[1].Feedback.Contains("غير مكتوب"),slug+": both reasons are mandatory");
+            Check(missing.Results[0].Evidence.Length==0,slug+": internal geometry report does not repeat the learner feedback");
             var mismatch=Review(Submission("الجدار الغربي","لتسهيل الوصول للمكتب.","الجدار الجنوبي","للتهوية وإضاءة المكتب."));
             Check(!mismatch.Finish(task).Completed&&mismatch.Results[1].Feedback.Contains("رسمك يظهره"),slug+": stated wall must match actual geometry");
             Check(!Review(Submission("الجدار الشرقي","يمين","الجدار الشمالي","فوق")).Finish(task).Completed,slug+": locations alone are not reasons");

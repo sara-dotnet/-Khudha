@@ -145,11 +145,19 @@ window.KhudhaStudio = (() => {
     }
     if(room&&detailedRoom&&!oldLayout){parts[0].x=105;parts[0].y=115;parts[0].size=90;parts[1].size=45;parts[2].size=55;parts[3].size=80;}
     if(cover)parts[0].portrait=true;
-    if(room&&detailedRoom)parts.forEach(part=>part.rotation=((Number(part.rotation)||0)%360+360)%360);
+    if(room&&detailedRoom)parts.forEach((part,i)=>{
+      part.size=[90,45,55,80,40][i];
+      part.rotation=((Number(part.rotation)||0)%360+360)%360;
+      if(i<3){
+        const [w,h]=window.KhudhaArchitecture.roomBounds(part,i);
+        part.x=Math.max(20+w/2,Math.min(420-w/2,part.x));
+        part.y=Math.max(10+h/2,Math.min(290-h/2,part.y));
+      }
+    });
     let active=0, drag=null, template=parts[0].template||'ورقي';
     const editor=add(group,'div',null,'design-editor');
     const stage=add(editor,'div',null,'design-stage');
-    add(stage,'p','اسحب عنصرًا على اللوحة أو اختره من القائمة.');
+    add(stage,'p',room&&detailedRoom?'الأحجام ثابتة. اسحب العنصر لتغيير مكانه، أو استخدم الدوران.':'اسحب عنصرًا على اللوحة أو اختره من القائمة.');
     const sheet=add(stage,'div',null,'design-sheet'+(cover?' design-sheet-cover':''));
     const canvas=add(sheet,'canvas');
     canvas.width=width*scale;canvas.height=height*scale;
@@ -170,6 +178,7 @@ window.KhudhaStudio = (() => {
     const photo=new Image();photo.onload=paint;photo.src='/assets/khudha/flower.jpg';
     const controls={};let rotationValue=null;
     for(const [key,label,type,min,max] of [['name','النص','text'],['size','الحجم','range',16,cover?290:105],['x','الموضع الأفقي','range',20,width-20],['y','الموضع الرأسي','range',20,height-20],['color','اللون','color']]){
+      if(room&&detailedRoom&&key==='size')continue;
       const field=add(panel,'label',label,'design-field'), input=add(field,'input');
       controls[key]=input;input.type=type;
       if(min){input.min=min;input.max=max;}
@@ -203,7 +212,7 @@ window.KhudhaStudio = (() => {
       if(!room&&!ui&&i===3)return [v.size,v.size];
       if(room||ui&&i%2)return [Math.max(36,v.size*1.5),Math.max(20,v.size*.7)];
       const fontSize=room||ui?16:Math.min(v.size,cover?64:86);
-      ctx.font='bold '+fontSize+'px Tahoma, Arial, sans-serif';
+      ctx.font='bold '+fontSize+'px Alexandria, Tahoma, Arial, sans-serif';
       return [Math.min(width-24,ctx.measureText(v.name).width)+10,fontSize*1.2];
     }
     function showSelection(){
@@ -212,7 +221,7 @@ window.KhudhaStudio = (() => {
       Object.assign(outline.style,{left:(v.x-w/2)/width*100+'%',top:(v.y-h/2)/height*100+'%',width:w/width*100+'%',height:h/height*100+'%'});
     }
     function sync(){
-      controls.size.max=room&&detailedRoom&&active===0?140:cover&&active===0?290:cover?64:105;
+      if(controls.size)controls.size.max=cover&&active===0?290:cover?64:105;
       for(const key in controls)controls[key].value=parts[active][key];
       if(rotationValue)rotationValue.textContent=String(parts[active].rotation||0)+'°';
       sel.value=active;
@@ -236,7 +245,7 @@ window.KhudhaStudio = (() => {
       }
       ctx.strokeStyle='#554e59';ctx.lineWidth=3;
       if(cover && ['رفيع','عريض'].includes(parts[3].frame)){ctx.strokeStyle=parts[3].color;ctx.lineWidth=parts[3].frame==='رفيع'?2:8;ctx.strokeRect(12,12,width-24,height-24);}
-      if(room){ctx.strokeRect(20,10,400,280);ctx.fillStyle='#51495a';ctx.font='15px sans-serif';ctx.fillText('4 م × 3 م',40,30);}
+      if(room){ctx.strokeRect(20,10,400,280);ctx.fillStyle='#51495a';ctx.font='15px Alexandria, Tahoma, sans-serif';ctx.fillText('4 م × 3 م',40,30);}
       if(ui){ctx.strokeRect(5,8,206,282);ctx.strokeRect(228,8,205,282);}
       parts.forEach((v,i)=>{ctx.fillStyle=v.color;ctx.textAlign='center';
         if(room&&detailedRoom){window.KhudhaArchitecture.drawRoomPiece(ctx,v,i);return;}
@@ -246,7 +255,7 @@ window.KhudhaStudio = (() => {
           ctx.drawImage(photo,(photo.naturalWidth-sw)/2,(photo.naturalHeight-sh)/2,sw,sh,v.x-w/2,v.y-h/2,w,h);return;}
         if(!room&&!ui&&i===3){ctx.beginPath();if(v.shape==='مستطيل')ctx.rect(v.x-v.size/2,v.y-v.size/3,v.size,v.size*2/3);else if(v.shape==='مثلث'){ctx.moveTo(v.x,v.y-v.size/2);ctx.lineTo(v.x+v.size/2,v.y+v.size/2);ctx.lineTo(v.x-v.size/2,v.y+v.size/2);ctx.closePath();}else ctx.arc(v.x,v.y,v.size/2,0,Math.PI*2);ctx.fill();return;}
         if(room||ui&&i%2){ctx.fillRect(v.x-v.size*.75,v.y-v.size*.35,v.size*1.5,v.size*.7);ctx.fillStyle='#fff';}
-        ctx.font='bold '+(room||ui?16:Math.min(v.size,cover?64:86))+'px Tahoma, Arial, sans-serif';
+        ctx.font='bold '+(room||ui?16:Math.min(v.size,cover?64:86))+'px Alexandria, Tahoma, Arial, sans-serif';
         ctx.textBaseline='middle';
         ctx.fillText(v.name,v.x,v.y,width-30);
       });
@@ -254,8 +263,9 @@ window.KhudhaStudio = (() => {
     }
     function commit(){
       const current=parts[active], [w,h]=bounds(current,active);
-      current.x=Math.round(Math.max(w/2,Math.min(width-w/2,current.x)));
-      current.y=Math.round(Math.max(h/2,Math.min(height-h/2,current.y)));
+      const insetX=room&&detailedRoom&&active<3?20:0,insetY=room&&detailedRoom&&active<3?10:0;
+      current.x=Math.round(Math.max(insetX+w/2,Math.min(width-insetX-w/2,current.x)));
+      current.y=Math.round(Math.max(insetY+h/2,Math.min(height-insetY-h/2,current.y)));
       if(room&&detailedRoom&&active>=3){
         const walls=[['west',Math.abs(current.x-20)],['east',Math.abs(current.x-420)],['north',Math.abs(current.y-10)],['south',Math.abs(current.y-290)]];
         const nearest=walls.sort((a,b)=>a[1]-b[1])[0][0];current.wall=nearest;
@@ -297,6 +307,15 @@ window.KhudhaStudio = (() => {
     sync();
     paint();
     if(room&&detailedRoom)saveDesign(parts,canvas.toDataURL('image/jpeg',.82));
+
+    // Khudha: Alexandria canvas ready. Re-export after the local font has loaded.
+    if(document.fonts?.load){
+      Promise.all([document.fonts.load('400 17px Alexandria'),document.fonts.load('700 17px Alexandria')]).then(()=>{
+        if(!canvas.isConnected)return;
+        paint();
+        saveDesign(parts,canvas.toDataURL('image/jpeg',.82));
+      }).catch(()=>{});
+    }
 
   }
   function taskFor(slug,step,title) {

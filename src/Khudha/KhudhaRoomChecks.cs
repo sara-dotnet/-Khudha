@@ -13,6 +13,7 @@ internal static class KhudhaRoomChecks
     }
     internal sealed record Audit(bool Valid, string[] Errors, string DoorSide, string WindowSide, string Facts);
     private static readonly string[] Names = ["سرير","مكتب","خزانة","باب","نافذة"];
+    private static readonly double[] FixedSizes = [90,45,55,80,40];
     private static readonly Dictionary<string,string> Walls = new() { ["north"]="الجدار الشمالي",["east"]="الجدار الشرقي",["south"]="الجدار الجنوبي",["west"]="الجدار الغربي" };
     internal static bool Applies(string slug,int number,string title) => number==3 && ((slug=="arch"&&title=="صمم غرفة أحلامك")||(slug=="interiors"&&title=="صمم غرفة نوم وعمل"));
     private static double Dot(Point a,Point b)=>a.X*b.X+a.Y*b.Y;
@@ -62,14 +63,13 @@ internal static class KhudhaRoomChecks
                 list.Add(new(Text("name"),x,y,size,rotation,Text("wall")));
             }parts=list.ToArray();
         }catch(JsonException){return Invalid();}
+        if(parts.Where((part,index)=>Math.Abs(part.Size-FixedSizes[index])>.001).Any())
+            return new(false,["هذه المحاولة تستخدم أحجامًا قديمة. حدّث الصفحة ثم أعد إرسال الرسم بالأحجام الثابتة."],"","","");
         var errors=new List<string>();var bodies=Enumerable.Range(0,3).Select(i=>Body(parts[i],i)).ToArray();
+        var accessBlocked=new HashSet<int>();
         void Error(string text){if(!errors.Contains(text))errors.Add(text);}
         for(var i=0;i<3;i++){
-            if(bodies[i].Any(p=>!Inside(p)))Error($"{Names[i]} يخرج عن حدود الغرفة.");
-            var width=(bodies[i][1]-bodies[i][0]).Length;var height=(bodies[i][2]-bodies[i][1]).Length;
-            var min=Math.Min(width,height);var max=Math.Max(width,height);
-            var small=i==0?(min<80||max<180):i==1?(min<45||max<60):(min<40||max<60);
-            if(small)Error($"{Names[i]} أصغر من مقاس الاستخدام المطلوب في التمرين؛ راجع حجمه.");
+            if(bodies[i].Any(p=>!Inside(p))){Error($"{Names[i]} خارج حدود الغرفة. ضعه داخلها بالكامل.");accessBlocked.Add(i);}
             for(var j=i+1;j<3;j++)if(Overlap(bodies[i],bodies[j]))Error($"يوجد تداخل بين {Names[i]} و{Names[j]}.");
         }
         var door=parts[3];var window=parts[4];var doorSide=Side(door);var windowSide=Side(window);
@@ -90,13 +90,13 @@ internal static class KhudhaRoomChecks
         if(doorSide.Length>0&&doorSide==windowSide&&new[]{Distance(wa,hinge,shut),Distance(wb,hinge,shut),Distance(hinge,wa,wb),Distance(shut,wa,wb)}.Min()<=1)
             Error("فتحتا الباب والنافذة تتداخلان على الجدار نفسه.");
         var (_,deskH)=Size(parts[1],1);var deskCenter=Local(parts[1],0,-deskH*.175);var distance=Distance(deskCenter,wa,wb);
-        if(distance>150)Error($"المكتب يبعد نحو {(distance/100).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)} متر عن النافذة؛ المطلوب في التمرين ألا يتجاوز 1.5 متر.");
+        if(distance>150)Error("المكتب بعيد عن النافذة. قرّبه ليستفيد من الضوء.");
         if(Enumerable.Range(0,13).Select(n=>wa+(wb-wa)*(n/12d)).Any(p=>PolygonDistance(p,bodies[2])<=2))Error("الخزانة المرتفعة تغطي جزءًا من النافذة.");
         for(var i=1;i<=2;i++){
             var (w,h)=Size(parts[i],i);var depth=i==2?Math.Max(42,w/2):28;
             var zone=Rectangle(parts[i],-w*.4,h/2,w*.4,h/2+depth);
-            if(zone.Any(p=>!Inside(p)))Error(i==2?"لا توجد مساحة لفتح الخزانة أمامها؛ واجهتها قريبة من الجدار.":"لا توجد مساحة كافية خلف كرسي المكتب.");
-            for(var j=0;j<3;j++)if(i!=j&&Overlap(zone,bodies[j]))Error(i==2?$"{Names[j]} يمنع فتح الخزانة من الأمام.":$"{Names[j]} يضيق مساحة استخدام كرسي المكتب.");
+            if(zone.Any(p=>!Inside(p))){Error(i==2?"واجهة الخزانة قريبة من الجدار، فلا تفتح أبوابها.":"كرسي المكتب قريب من الجدار، فلا يمكن سحبه للجلوس.");accessBlocked.Add(i);}
+            for(var j=0;j<3;j++)if(i!=j&&Overlap(zone,bodies[j])){Error(i==2?$"{Names[j]} يمنع فتح أبواب الخزانة.":$"{Names[j]} يمنع سحب كرسي المكتب للجلوس.");accessBlocked.Add(i);}
         }
         if(doorSide.Length>0){
             var midpoint=(hinge+shut)*.5;
@@ -109,11 +109,11 @@ internal static class KhudhaRoomChecks
                 var free=grid.ToHashSet();var queue=new Queue<Point>();reachable.Add(start);queue.Enqueue(start);
                 while(queue.Count>0){var p=queue.Dequeue();foreach(var shift in new[]{new Point(10,0),new Point(-10,0),new Point(0,10),new Point(0,-10)}){var next=p+shift;if(free.Contains(next)&&reachable.Add(next))queue.Enqueue(next);}}
             }
-            if(reachable.Count==0)Error("بداية الممر من الباب مغلقة أو أضيق من 60 سم.");
+            if(reachable.Count==0)Error("المكان أمام الباب ضيق أو مسدود، فلا يمكن الدخول بسهولة.");
             else for(var i=0;i<3;i++){
                 var (w,h)=Size(parts[i],i);
                 var targets=i==0?new[]{Local(parts[i],-w/2-35,0),Local(parts[i],w/2+35,0)}:new[]{Local(parts[i],0,h/2+35)};
-                if(!targets.Any(t=>reachable.Any(p=>(p-t).Length<=18)))Error($"لا يوجد مسار بعرض 60 سم من الباب إلى موضع استخدام {Names[i]}.");
+                if(!accessBlocked.Contains(i)&&!targets.Any(t=>reachable.Any(p=>(p-t).Length<=18)))Error($"الطريق من الباب إلى {Names[i]} ضيق أو مسدود.");
             }
         }
         var facts=$"جهة الباب الفعلية: {Walls.GetValueOrDefault(doorSide,"غير مثبت على جدار")}. جهة النافذة الفعلية: {Walls.GetValueOrDefault(windowSide,"غير مثبتة على جدار")}. مسافة المكتب من النافذة: {(distance/100).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)} متر. نتيجة توزيع الأثاث والحركة: "+(errors.Count==0?"اجتاز شروط التمرين.":string.Join(" ",errors));
@@ -129,7 +129,7 @@ internal static class KhudhaRoomChecks
         string Get(string key)=>fields.GetValueOrDefault(key)??"";
         var audit=Inspect(Get("بيانات الغرفة"));
         CriterionResult Result(int index,string status,string[] evidence,string feedback)=>new(index,task.Criteria[index-1],status,evidence,feedback);
-        var geometry=Result(1,audit.Valid&&!duplicate?"met":"needs-improvement",audit.Facts.Length>0?[audit.Facts]:[],duplicate?"تكررت بيانات بعض الحقول. أعد إرسال المخطط من المحرر.":audit.Valid?"اجتاز المخطط فحص التداخل والفتحات ومساحة الاستخدام والحركة وقرب المكتب من النافذة.":string.Join("\n",audit.Errors.Take(5)));
+        var geometry=Result(1,audit.Valid&&!duplicate?"met":"needs-improvement",[],duplicate?"أعد إرسال الرسم؛ تكررت بعض بياناته.":audit.Valid?"الأثاث لا يتداخل، والباب يفتح، ويمكن الوصول إلى الأثاث واستخدامه.":string.Join("\n",audit.Errors.Take(5)));
         var issues=new List<string>();
         foreach(var (field,why,actual,label) in new[]{("جهة الباب","سبب اختيار موضع الباب",audit.DoorSide,"الباب"),("جهة النافذة","سبب اختيار موضع النافذة",audit.WindowSide,"النافذة")}){
             var stated=Get(field);var reason=Get(why);
@@ -140,7 +140,7 @@ internal static class KhudhaRoomChecks
             else if(reason.Length>600)issues.Add($"اختصر سبب {label} إلى 600 حرف أو أقل.");
         }
         if(issues.Count>0)return new([geometry,Result(2,"needs-improvement",[Get("جهة الباب"),Get("جهة النافذة")],string.Join("\n",issues))]);
-        if(!audit.Valid||duplicate)return new([geometry,Result(2,"pending",[],"صحح مشكلات المخطط الموضحة أولًا، ثم تُراجع أسباب الباب والنافذة مع الصورة.")]);
+        if(!audit.Valid||duplicate)return new([geometry,Result(2,"pending",[],"لم نراجع أسبابك بعد. عدّل الرسم حسب الملاحظات ثم أعد إرساله.")]);
         var reasoning="الصورة المرفقة · مخطط الغرفة\nسبب اختيار موضع الباب · "+Get("سبب اختيار موضع الباب")+"\nسبب اختيار موضع النافذة · "+Get("سبب اختيار موضع النافذة");
         return new([geometry],2,reasoning);
     }

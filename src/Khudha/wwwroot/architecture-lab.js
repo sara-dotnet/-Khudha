@@ -116,7 +116,7 @@ window.KhudhaArchitecture = (() => {
       if(['east','west'].includes(v.wall)){ctx.moveTo(x+w/2,y);ctx.lineTo(x+w/2,y+h);for(const a of [1,2,3]){ctx.moveTo(x,y+h*a/4);ctx.lineTo(x+w,y+h*a/4);}}
       else {ctx.moveTo(x,y+h/2);ctx.lineTo(x+w,y+h/2);for(const a of [1,2,3]){ctx.moveTo(x+w*a/4,y);ctx.lineTo(x+w*a/4,y+h);}}ctx.stroke();}
 
-    ctx.font='12px Tahoma,Arial,sans-serif';ctx.fillStyle='#342d3d';if(v.name)ctx.fillText(v.name,Math.max(36,Math.min(404,v.x)),Math.min(283,y+h+4),Math.max(w,62));ctx.restore();
+    ctx.font='12px Alexandria,Tahoma,Arial,sans-serif';ctx.fillStyle='#342d3d';if(v.name)ctx.fillText(v.name,Math.max(36,Math.min(404,v.x)),Math.min(283,y+h+4),Math.max(w,62));ctx.restore();
   }
   function roomBounds(v,i){
     const [w,h]=roomBaseBounds(v,i),angle=(Number(v.rotation)||0)*Math.PI/180;
@@ -126,7 +126,7 @@ window.KhudhaArchitecture = (() => {
   function drawRoomPiece(ctx,v,i){
     ctx.save();ctx.translate(v.x,v.y);ctx.rotate((Number(v.rotation)||0)*Math.PI/180);
     drawRoomPieceBase(ctx,{...v,x:0,y:0,name:''},i);ctx.restore();
-    const [w,h]=roomBounds(v,i);ctx.save();ctx.font='12px Tahoma,Arial,sans-serif';ctx.fillStyle='#342d3d';ctx.textAlign='center';ctx.textBaseline='top';
+    const [w,h]=roomBounds(v,i);ctx.save();ctx.font='12px Alexandria,Tahoma,Arial,sans-serif';ctx.fillStyle='#342d3d';ctx.textAlign='center';ctx.textBaseline='top';
     ctx.fillText(v.name,Math.max(36,Math.min(404,v.x)),Math.min(283,v.y+h/2+4),Math.max(w,62));ctx.restore();
   }
   return {render,format,complete,siteResults,zoneResults,roomBounds,drawRoomPiece};

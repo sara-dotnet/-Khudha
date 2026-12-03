@@ -1,0 +1,40 @@
+/* Khudha shared interface typeface. Served locally; see the bundled OFL. */
+@font-face {
+  font-family: "Alexandria";
+  src: url("/assets/fonts/Alexandria-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --khudha-font-ui: "Alexandria", Tahoma, Arial, sans-serif;
+}
+
+html body {
+  font-family: var(--khudha-font-ui) !important;
+  font-size: 17px;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* These legacy rules name a different font explicitly. Code editors keep theirs. */
+.submission-card textarea.text-submission,
+.graphic-logo strong {
+  font-family: var(--khudha-font-ui);
+}
+
+/* Negative tracking crowds Arabic joins, particularly at heading weights. */
+html[lang="ar"] :is(h1, h2, h3, h4, h5, h6) {
+  letter-spacing: normal !important;
+}
+#home-view .feature-copy #feature-heading {
+  font-size: clamp(28px, 2.85vw, 40px);
+  line-height: 1.6;
+}
+#home-view .feature-copy > p {
+  margin-block: 18px 20px;
+  line-height: 1.9;
+}
