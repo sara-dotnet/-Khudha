@@ -1,0 +1,36 @@
+/* One UI scale across all Khudha pages. Artwork and code retain their own scale. */
+:root {
+  --khudha-text: 16px;
+  --khudha-caption: 13px;
+  --khudha-title: clamp(26px, 2.4vw, 30px);
+  --khudha-section: clamp(21px, 1.9vw, 23px);
+  --khudha-subtitle: 19px;
+}
+html body, html body.profile-page { font-family: var(--khudha-font-ui) !important; font-size: var(--khudha-text) !important; line-height: 1.85; }
+html body :is(button,input,select,textarea,label,legend,summary):not(:where(.lab-preview *, .graphic-preview *, .art *, .ticket *, .robot-editor *, .python-editor *)) {
+  font-family: var(--khudha-font-ui) !important; font-size: var(--khudha-text) !important; line-height: 1.65;
+}
+html body :is(h1,h2,h3,h4,h5,h6):not(:where(.lab-preview *, .graphic-preview *, .art *, .ticket *, .robot-editor *, .python-editor *)) { font-family: var(--khudha-font-ui) !important; line-height: 1.65 !important; letter-spacing: normal !important; overflow-wrap: anywhere; }
+html body h1:not(:where(.lab-preview *, .graphic-preview *, .art *, .ticket *, .robot-editor *, .python-editor *)), html body #home-view #feature-heading { font-size: var(--khudha-title) !important; }
+html body h2:not(:where(.lab-preview *, .graphic-preview *, .art *, .ticket *, .robot-editor *, .python-editor *)) { font-size: var(--khudha-section) !important; }
+html body h3:not(:where(.lab-preview *, .graphic-preview *, .art *, .ticket *, .robot-editor *, .python-editor *)), html body #experience-view .studio-lab h3 { font-size: var(--khudha-subtitle) !important; }
+html body :is(h4,h5,h6):not(:where(.lab-preview *, .graphic-preview *, .art *, .ticket *, .robot-editor *, .python-editor *)) { font-size: var(--khudha-text) !important; }
+html body :is(p,li):not(:where(.lab-preview *, .graphic-preview *, .art *, .ticket *, .robot-editor *, .python-editor *)), html body #home-view .feature-copy > p { font-size: var(--khudha-text) !important; line-height: 1.85; }
+html body :is(.small,.eyebrow,.small-badge,.tag,.profile-eyebrow,.chat-count,.label,.section-index,small) { font-size: var(--khudha-caption) !important; line-height: 1.7; }
+html body :is(a.btn,a.button,a.primary,a.quiet,a.main-action) { font-family: var(--khudha-font-ui) !important; font-size: var(--khudha-text) !important; line-height: 1.65; }
+html body :is(.nav-link,.profile-top-nav a,.auth-nav) { font-size: 14px !important; line-height: 1.6; }
+html body #experience-view .track-name { font-size: var(--khudha-subtitle); }
+/* Code editors keep a readable monospace face. */
+html body :is(pre,code,kbd,.python-editor,.robot-editor textarea,.robot-line-numbers) { font-family: Consolas, 'Courier New', monospace !important; }
+html body :is(.profile-top-nav,.navlinks,.editor-actions,.panel-footer,.split) { gap: 12px; }
+html body :is(button,a.btn,.button,.profile-edit-button) { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: .18s; }
+html body :is(button,a.btn,.button):focus-visible { outline: 2px solid var(--purple, #7953b6); outline-offset: 4px; }
+@media (max-width: 800px) {
+  body:has(#progress-status) main > .grid { grid-template-columns: minmax(0, 1fr); }
+  body:has(#progress-status) .grid > section { min-width: 0; }
+  body:has(#progress-status) #interests > .split { flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  html body :is(.nav-link,.profile-top-nav a,.auth-nav) { font-size: 12px !important; }
+  html body :is(.profile-top-nav,.navlinks) { gap: 8px; }
+}

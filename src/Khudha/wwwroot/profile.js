@@ -115,6 +115,7 @@
   });
   document.addEventListener('khudha:theme', event => radios.forEach(r=>r.checked=r.value===event.detail));
   $('logout').onclick = async () => {
+    if (!await window.KhudhaConfirmLogout()) return;
     $('logout').disabled = true;
     try { const response = await fetch('/api/account/logout',{method:'POST',headers:{'Content-Type':'application/json','X-Khudha-Request':'account'},body:'{}'}); if(!response.ok) throw new Error('تعذر تسجيل الخروج. أعد المحاولة.'); window.KhudhaTheme.apply('light'); location.replace('/'); }
     catch(error) { say(error.message,true); $('logout').disabled=false; }

@@ -374,8 +374,13 @@ public sealed class KhudhaFlow
                     _logger.LogWarning("Review unavailable: {Reason}", error.Message);
                     await ExecuteAsync("UPDATE dbo.Attempts SET Status='Failed', UpdatedAtUtc=SYSUTCDATETIME() WHERE Id=@id;",
                         CancellationToken.None, ("@id", input.RequestId));
-                    throw new FlowFault(503, "محاولتك محفوظة، لكن الوكيل تعذر عليه مراجعتها الآن. اضغط إعادة المراجعة.",
-                        new { attemptId = input.RequestId });
+                    var notConfigured = error.Message == "missing_key";
+                    throw new FlowFault(503, notConfigured
+                        ? "خدمة التقييم غير مفعّلة على هذا الجهاز. محاولتك محفوظة ولم تُقيَّم بعد."
+                        : "تعذّر الاتصال بخدمة التقييم الآن. محاولتك محفوظة؛ أعد المراجعة لاحقًا.",
+                        new { attemptId = input.RequestId,
+                            code = notConfigured ? "review_not_configured" : "review_temporarily_unavailable",
+                            retryable = !notConfigured });
                 }
             }
 

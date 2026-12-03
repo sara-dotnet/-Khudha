@@ -277,6 +277,12 @@ async function api(path, body) {
   }
   return result;
 }
+function scrollPage(target, options = {}) {
+  if (window.KhudhaMotion) { window.KhudhaMotion.scrollTo(target, options); return; }
+  const behavior = 'instant';
+  if (typeof target === 'number') window.scrollTo({ top: target, behavior });
+  else target.scrollIntoView({ block: options.block || 'start', behavior });
+}
 function view(name) {
   show('home-view', name === 'home');
   show('experience-view', name === 'experience' && Boolean(state.snapshot?.session));
@@ -285,11 +291,11 @@ function view(name) {
   byId('experience-nav').classList.toggle('active', name === 'experience');
   byId('main-navigation').classList.remove('open');
   byId('nav-menu-toggle').setAttribute('aria-expanded', 'false');
-  if (name === 'experience') window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (name === 'experience') scrollPage(0);
 }
 function openHomeSection(id) {
   view('home');
-  byId(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollPage(byId(id));
 }
 function exploreHomeMajor(slug) {
   if (state.busy) return;
@@ -375,12 +381,13 @@ function renderOrientation(exploration, task) {
     const name = document.createElement('strong'); name.className = 'track-name'; name.textContent = track.name;
     const illustrations = {
       'web-development': 'web-development', 'data-analysis': 'data-analysis',
-      'marketing': 'marketing', 'operations': 'operations', identity:'graphic-card','ui-ux':'graphic-card',interiors:'arch-card',urban:'arch-card'
+      'marketing': 'marketing', 'operations': 'operations', identity:'identity','ui-ux':'ui-ux',interiors:'interiors',urban:'urban'
     };
     if (Object.hasOwn(illustrations, track.slug)) {
       const cover = document.createElement('span'); cover.className = 'track-art';
       const image = document.createElement('img');
-      image.src = `/assets/khudha/${illustrations[track.slug]}.${illustrations[track.slug].endsWith('-card')?'png':'svg'}`;
+      image.src = `/assets/tracks/${illustrations[track.slug]}-3d.webp`;
+      image.loading = 'lazy'; image.decoding = 'async';
       image.alt = ''; image.setAttribute('aria-hidden', 'true');
       cover.append(image); card.append(cover);
     }
@@ -601,15 +608,26 @@ function render(snapshot, allowNewGuestRecord = true) {
 
 function navbarRoute() {
   const target = location.hash.slice(1);
-  if (target === 'home') { view('home'); window.scrollTo(0, 0); }
+  if (target === 'home') { view('home'); scrollPage(0, { behavior: 'instant' }); }
   else if (target === 'my-experience') view('experience');
   else if (['home-majors', 'how', 'start-section'].includes(target)) openHomeSection(target);
 }
 window.addEventListener('hashchange', navbarRoute);
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest('a[href]');
+  if (!link || link.target || link.hasAttribute('download')) return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search ||
+      !['#home', '#my-experience', '#home-majors', '#how', '#start-section'].includes(url.hash)) return;
+  event.preventDefault();
+  if (location.hash !== url.hash) history.pushState(null, '', url);
+  navbarRoute();
+});
 byId('home-nav').addEventListener('click', () => view('home'));
 
 byId('brand-home').addEventListener('click', () => view('home'));
-byId('footer-home').addEventListener('click', () => { view('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+byId('footer-home').addEventListener('click', () => { view('home'); scrollPage(0); });
 byId('nav-menu-toggle').addEventListener('click', () => {
   const open = byId('nav-menu-toggle').getAttribute('aria-expanded') !== 'true';
   byId('nav-menu-toggle').setAttribute('aria-expanded', String(open));
@@ -794,7 +812,7 @@ async function selectTrack(trackSlug) {
   notice(); busy(true, 'نحفظ المسار الذي اخترته…');
   try {
     render(await api('/api/session/track', { trackSlug }));
-    byId('orientation-generate-button').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollPage(byId('orientation-generate-button'));
   }
   catch (error) { notice(error.message); }
   finally { busy(false); }
@@ -830,7 +848,7 @@ byId('attempt-form').addEventListener('submit', async event => {
       location.assign('/progress/?result=1');
       return;
     }
-    byId('review-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    scrollPage(byId('review-card'), { block: 'nearest' });
   } catch (error) {
     if (error.details?.attemptId) state.lastAttempt.id = error.details.attemptId;
     notice(error.message);

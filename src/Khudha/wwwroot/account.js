@@ -73,6 +73,7 @@
     logout.type = 'button';
     logout.className = 'quiet';
     logout.onclick = async () => {
+      if (!await window.KhudhaConfirmLogout()) return;
       logout.disabled = true;
       try {
         await accountRequest('/logout', {});

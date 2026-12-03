@@ -1,0 +1,16 @@
+GSAP 3.15.1 (core, ScrollTrigger and SplitText)
+Copyright GreenSock / Webflow. Distributed under the GSAP Standard No-Charge License.
+Publisher: https://gsap.com
+License: https://gsap.com/standard-license/
+Original copyright/license headers in the distributed files are retained. See the publisher README alongside the scripts.
+
+Lenis 1.3.30
+MIT License; see lenis/1.3.30/LICENSE.txt.
+https://github.com/darkroomengineering/lenis
+
+React Bits SplitText
+Khudha adapts the word-rise behavior using the same GSAP SplitText engine to the existing vanilla-JavaScript application. It does not bundle React or the React component runtime.
+Copyright (c) 2026 David Haz. MIT + Commons Clause License Condition v1.0; see react-bits/LICENSE.txt.
+Source reference: https://github.com/DavidHDev/react-bits/blob/main/src/content/TextAnimations/SplitText/SplitText.jsx
+
+The ambient background is original site-specific CSS/GSAP decoration, inspired by subtle animated gradient backgrounds. No 21st.dev templates are bundled.
