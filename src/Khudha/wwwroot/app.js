@@ -448,7 +448,7 @@ function render(snapshot, allowNewGuestRecord = true) {
   }
   if (snapshot.exploration) renderOrientation(snapshot.exploration, task);
   renderReferences('references', snapshot.references);
-  const studioTask = window.KhudhaContent.tasks[session.field?.slug]?.[task?.number-1];
+  const studioTask = window.KhudhaStudio.taskFor(session.field?.slug, task?.number, task?.content.title);
   const interactive = !!studioTask && studioTask.title === task?.content.title;
   byId('workspace').classList.toggle('studio-active', interactive);
   if (!interactive) state.studio = null;
@@ -500,9 +500,10 @@ function render(snapshot, allowNewGuestRecord = true) {
   text('task-title', content.title);
   text('task-source', content.source === 'prepared' ? 'مهمة من خطة تجربتك' : content.source === 'template' ? 'مهمة وتلميح محضّران' : content.source === 'guided' ? 'مهمة محضّرة بتلميح الوكيل' : 'جهّزها الوكيل لك');
   show('fallback-note', content.source === 'template');
-  list('instructions', session.field?.slug==='cs-foundations' ? ['ماذا تتعلم؟ '+window.KhudhaContent.csGoals[task.number-1],...content.instructions] : content.instructions);
-  list('criteria', content.criteria);
-  text('deliverable', content.deliverable); text('starter-hint', content.hint);
+  const currentArchitecture = session.field?.slug==='arch' && task.status!=='Completed' && ['arch-site','arch-zones'].includes(studioTask?.fields?.[0]?.type);
+  list('instructions', currentArchitecture ? [studioTask.brief,...(studioTask.client||[])] : session.field?.slug==='cs-foundations' ? ['ماذا تتعلم؟ '+window.KhudhaContent.csGoals[task.number-1],...content.instructions] : content.instructions);
+  list('criteria', currentArchitecture ? studioTask.criteria : content.criteria);
+  text('deliverable', content.deliverable); text('starter-hint', currentArchitecture ? studioTask.hint : content.hint);
 
   const attempt = snapshot.latestAttempt?.taskId === task.id ? snapshot.latestAttempt : null;
   state.lastAttempt = attempt ? { id: attempt.id, submission: attempt.submission, status: attempt.status } : null;
@@ -526,7 +527,7 @@ function render(snapshot, allowNewGuestRecord = true) {
     state.studio = window.KhudhaStudio.mount(byId('visual-lab'), session.field.slug, task.number, task.id, value => {
       byId('submission').value = value;
       byId('submission').dispatchEvent(new Event('input'));
-    }, accepted, attempt?.imageUrl, attempt?.submission);
+    }, accepted, attempt?.imageUrl, attempt?.submission, task.content.title);
   }
   if (interactive) {
     text('task-source', ['سهلة','متوسطة','صعبة'][task.number-1]+' · '+studioTask.minutes+' دقيقة');

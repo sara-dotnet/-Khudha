@@ -22,6 +22,8 @@ window.KhudhaGuestProgress = (() => {
     });
     all[session.id] = {
       id: session.id, stage: session.stage, major: session.major,
+      fieldSlug: session.field?.slug || previous?.fieldSlug || null,
+      linkedAt: previous?.linkedAt || new Date().toISOString(),
       name: snapshot.learningPlan?.experienceName || session.field?.name || session.major || 'التجربة',
       total: snapshot.progress.total, tasks
     };

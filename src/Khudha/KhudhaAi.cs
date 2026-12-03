@@ -116,7 +116,7 @@ public sealed class KhudhaAi(IConfiguration configuration)
             Return checks (array of id, met boolean, evidence fragment-id array, and feedback string)
             and hint (string in Arabic). Include every supplied id exactly once.
             """;
-        var result = await GenerateAsync(prompt, KhudhaReview.Schema(requirements, evidence, detailed: true), ct, reviewRules + (picture is null ? "" : " Inspect the attached student image. For visible facts use the evidence id for the image attachment line. Do not infer hidden details."), picture);
+        var result = await GenerateAsync(prompt, KhudhaReview.Schema(requirements, evidence, detailed: true), ct, reviewRules + (experienceSlug == "graphic" ? " Resolve pronouns from the selected visual element in the complete attempt. Never reject solely because the element name or a technical keyword is absent from the explanation. If the explanation is valid, mark it met. For a failed check, identify the specific incorrect claim or missing part in plain Arabic and explain the discrepancy with visible facts. Give a guiding question without disclosing a finished solution. Do not merely repeat the rubric." : "") + (picture is null ? "" : " Inspect the attached student image. For visible facts use the evidence id for the image attachment line. Do not infer hidden details."), picture);
         return KhudhaReview.Assemble(task, reviewText, result, requirements, detailed: true);
     }
 

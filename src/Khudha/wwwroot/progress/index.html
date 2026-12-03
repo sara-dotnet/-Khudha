@@ -197,7 +197,8 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
 <link rel="stylesheet" href="/home-feature.css?v=4">
 <link rel="stylesheet" href="/theme.css?v=profile-1">
 <script src="/theme.js?v=profile-1"></script>
-</head>
+<link rel="stylesheet" href="/spacing.css?v=spacing-1">
+<link rel="stylesheet" href="/graphic-lab.css?v=graphic-2"></head>
 <body>
 <header class="site-header khudha-home-header"><div class="wrap nav">
   <div class="nav-main">
@@ -221,7 +222,7 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
   <section class="stats" id="stats" aria-label="ملخص الإنجاز"></section>
   <section class="card compare" id="comparison" aria-labelledby="compare-heading">
     <div class="split compare-head">
-      <div><h2 id="compare-heading">قارن تجاربك</h2><p class="muted">قارن أكثر من تخصص أو مسار.</p></div>
+      <div><h2 id="compare-heading">قارن تجاربك</h2><p class="muted">قارن إكمال تجاربك واهتمامك بها، مع اختيار المحاولة المعروضة لكل تخصص.</p></div>
       <span id="selection-count" class="tag" aria-live="polite"></span>
     </div>
     <div class="compare-layout">
@@ -250,7 +251,7 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
     </section>
   </div>
 </main>
-<script src="/guest-progress.js"></script>
+<script src="/guest-progress.js?v=graphic-2"></script><script src="/progress-data.js?v=graphic-2"></script>
 <script>
 "use strict";
 const task = (name, goal, status, feedback) => ({name, goal, status, feedback});
@@ -320,6 +321,18 @@ function renderExperience(experience){
   favorite.append(favoriteInput);
   interest.append(favorite);
   card.append(top,element("small",count),bar,tasks,interest);
+  if (experience.attempts?.length > 1) {
+    const picker=element("label","المحاولة المعروضة","progress-attempt-picker");
+    const select=element("select");
+    options(select,experience.attempts.map((attempt,index)=>[attempt.id,
+      (index===0?"الأحدث":"محاولة سابقة "+number.format(experience.attempts.length-index))+" · "+number.format(completed(attempt))+" من "+number.format(attempt.tasks.length)+" مهام"]),experience.id);
+    select.onchange=()=>{
+      const selected=experience.attempts.find(attempt=>attempt.id===select.value);
+      const index=examples[stage()].indexOf(experience);
+      examples[stage()][index]={...selected,attempts:experience.attempts};renderDashboard();
+    };
+    picker.append(select);top.after(picker);
+  }
   const resume = element("button","افتح التجربة","main-action");
   resume.type = "button";
   resume.onclick = async () => {
@@ -415,12 +428,16 @@ function renderChart() {
   }
   const selected = examples[stage()].filter(experience => ids.has(experience.id));
   chart.append(element("h3", selectedMetric.title, "chart-title"));
+  chart.append(element("p", selectedMetric.id === "completion"
+    ? "هذا العمود يوضح نسبة المهام المكتملة في المحاولة المعروضة. لتأمل اهتمامك بالتخصص، قارن أيضًا الاستمتاع والفضول بعد تعبئة تقييم التجربة."
+    : selectedMetric.id === "details" ? "راجع ملاحظاتك وأمثلة من المهام قبل اتخاذ قرارك."
+    : "المقارنة مبنية على تقييمك الشخصي للمحاولة المعروضة من 1 إلى 5. يمكنك تغيير المحاولة من بطاقة التجربة.", "progress-context"));
   if (selectedMetric.id === "details") {
     renderComparisonDetails(chart, selected);
     return;
   }
   const percent = selectedMetric.id === "completion";
-  const percentFormat = new Intl.NumberFormat("ar", {style: "percent"});
+  const percentFormat = new Intl.NumberFormat("en-US", {style: "percent"});
   const axisValues = selectedMetric.axis || [0, 1, 2, 3, 4, 5];
   const series = selected.map(experience => {
     const name = experience.name;
@@ -625,6 +642,8 @@ $("stage").addEventListener("change",()=>{renderDashboard();resetChat();});
 function saveRatings(experience) {
   const ratings = {};
   for (const key of ["interest","curiosity","activityAppeal","workFit","again","favoriteActivity"]) ratings[key] = experience[key];
+  const cached=experience.attempts?.find(attempt=>attempt.id===experience.id);
+  if(cached)Object.assign(cached,ratings);
   try { (experience.owned ? localStorage : sessionStorage).setItem("khudha.ratings." + experience.id, JSON.stringify(ratings)); } catch {}
 }
 async function accountPost(path) {
@@ -653,13 +672,19 @@ async function loadProgress() {
     if (account.email) addLogout($("progress-nav-actions"));
     return;
   }
-  for (const record of records) {
+  function mapRecord(record) {
     let ratings = {};
     try { ratings = JSON.parse((account.email ? localStorage : sessionStorage).getItem("khudha.ratings." + record.id)) || {}; } catch {}
     const tasks = record.tasks.map(item=>task(item.title,item.goal,item.status==="Completed"?"done":"active",item.feedback));
     while (tasks.length < record.total) tasks.push(task("المهمة " + (tasks.length + 1),null,"waiting"));
-    examples[record.stage==="university"?"university":"school"].push({...ratings,id:record.id,
-      name:record.name,major:record.major,tasks,owned:Boolean(account.email), current:record.id===session?.id});
+    return {...ratings,id:record.id,name:record.name,major:record.major,tasks,owned:Boolean(account.email),current:record.id===session?.id};
+  }
+  examples.school=[];examples.university=[];
+  const currentResult=new URLSearchParams(location.search).get("result")==="1"?session?.id:null;
+  for (const group of window.KhudhaProgressData.group(records,currentResult)) {
+    const attempts=group.attempts.map(mapRecord);
+    const selected=attempts.find(item=>item.id===group.record.id);
+    examples[group.record.stage==="university"?"university":"school"].push({...selected,attempts});
   }
   const stages = [["school","ثانوي أو خريج ثانوي"],["university","جامعي أو خريج جامعة"]].filter(([key])=>examples[key].length);
   options($("stage"),stages,stages.some(([key])=>key===session?.stage)?session.stage:stages[0][0]);

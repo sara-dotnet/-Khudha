@@ -22,7 +22,7 @@
   // Map legacy neutral surfaces as well as shared tokens. Creative outputs keep their own palette.
   document.addEventListener('DOMContentLoaded', () => {
     const sheet = document.createElement('style'); sheet.id = 'khudha-dark-surfaces';
-    const skip = /liveposter|poster-stage|floor|furniture|maze|robot|artboard|book-cover|canvas|theme-preview|light-preview|dark-preview|wall|art-image|art-shape|art-text/;
+    const skip = /graphic-audit|graphic-logo|graphic-proof|liveposter|poster-stage|floor|furniture|maze|robot|artboard|book-cover|canvas|theme-preview|light-preview|dark-preview|wall|art-image|art-shape|art-text/;
     function mapColor(value, property) {
       return value.replace(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b/gi, token => {
         const sample = document.createElement('span'); sample.style.color = token;
@@ -68,21 +68,32 @@
     }
     sheet.textContent=css; document.head.append(sheet);
   });
+  let currentProfile = null;
+  function updateAccountLinks() {
+    if (!currentProfile) return;
+    for (const link of document.querySelectorAll('#profile-link, #progress-auth-link')) {
+      link.href = '/profile.html'; link.hidden = false;
+      link.classList.add('account-avatar-link'); link.setAttribute('aria-label', 'الملف الشخصي');
+      link.title = 'الملف الشخصي';
+      const photo = currentProfile.avatar || '';
+      const initial = (currentProfile.displayName || currentProfile.email || 'خ').slice(0,1);
+      const child = link.firstElementChild;
+      const valid = link.childNodes.length === 1 && child?.classList.contains('auth-avatar') &&
+        (photo ? child.querySelector('img')?.getAttribute('src') === photo : child.textContent === initial && !child.querySelector('img'));
+      if (valid) continue;
+      const avatar = document.createElement('span'); avatar.className = 'auth-avatar'; avatar.setAttribute('aria-hidden','true');
+      if (photo) { const img = new Image(); img.src = photo; img.alt = ''; avatar.append(img); }
+      else avatar.textContent = initial;
+      link.replaceChildren(avatar);
+    }
+  }
+  document.addEventListener('khudha:profile', event => { currentProfile = event.detail; updateAccountLinks(); });
   document.addEventListener('DOMContentLoaded', async () => {
     const profile = await ready;
-    if (!profile) return;
-    function update() {
-      for (const link of document.querySelectorAll('#profile-link, #progress-auth-link')) {
-        link.href = '/profile.html'; link.hidden = false;
-        if (link.dataset.profileReady && link.textContent.endsWith('حسابي') && (!profile.avatar || link.querySelector('img'))) continue;
-        link.dataset.profileReady = 'true';
-        const avatar = document.createElement('span'); avatar.className = 'auth-avatar';
-        if (profile.avatar) { const img = new Image(); img.src = profile.avatar; img.alt = ''; avatar.append(img); }
-        else avatar.textContent = (profile.displayName || profile.email).slice(0,1);
-        link.replaceChildren(avatar, document.createTextNode('حسابي'));
-      }
-    }
-    update();
-    new MutationObserver(update).observe(document.body, { childList: true, subtree: true });
+    currentProfile ||= profile;
+    if (!currentProfile) return;
+    updateAccountLinks();
+    for (const header of document.querySelectorAll('header,.top'))
+      new MutationObserver(updateAccountLinks).observe(header, { childList: true, subtree: true });
   });
 })();

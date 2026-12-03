@@ -15,7 +15,7 @@ window.KhudhaStudio = (() => {
   function introduction(host, slug, session, start) {
     const m=majors[slug]; host.removeAttribute('aria-labelledby');host.setAttribute('aria-label','تعريف التخصص');host.replaceChildren(); host.className='studio-intro';
     const art = {
-      arch: ['studio/window.jpg', 'غرفة دراسة يدخلها ضوء النهار'],
+      arch: ['studio/architecture-building.svg', 'مبنى وموقعه ومداخله في رسم معماري'],
       graphic: ['studio/13399u.jpg', 'ملصق سياحي من مجموعة مكتبة الكونغرس'],
       'computer-science': ['khudha/web-development.svg', 'رسم لواجهة تطوير البرمجيات'],
       'business-administration': ['khudha/marketing.svg', 'رسم يوضح أدوات التسويق']
@@ -23,6 +23,8 @@ window.KhudhaStudio = (() => {
     const hero=add(host,'section',null,'major-feature');
     const copy=add(hero,'div',null,'major-feature-copy');
     add(copy,'h2',m.sentence);
+    if(m.intro)add(copy,'p',m.intro,'architecture-intro-summary');
+    if(m.scope){const scope=add(host,'section',null,'architecture-scope');add(scope,'h2','ماذا يشمل التخصص؟');const list=add(scope,'div',null,'architecture-scope-grid');m.scope.forEach(([title,detail])=>{const item=add(list,'article');add(item,'h3',title);add(item,'p',detail);});}
     const cover=add(hero,'figure');
     const photo=add(cover,'img');
     if(art[slug]){photo.src='/assets/'+art[slug][0];photo.alt=art[slug][1];}
@@ -123,7 +125,7 @@ window.KhudhaStudio = (() => {
   }
   function minutes(t,offset){const [h,m]=t.split(':').map(Number);const time=h*60+m-offset;
     return (time<0?'اليوم السابق · ':'')+[Math.floor((time+1440)%1440/60),(time+1440)%60].map(x=>String(x).padStart(2,'0')).join(':');}
-  function design(group,mode,initial,saveDesign){
+  function design(group,mode,initial,saveDesign,detailedRoom=false,advancedCover=false,recordTest=()=>{}){
     const room=mode==='غرفة',ui=mode==='شاشتان';
     const cover=mode==='غلاف';
     const labels=cover?['الصورة','أسرار الحديقة','حكايات من عالم النبات','زخرفة','نور سالم','الطبعة الأولى 2026']:room?['سرير','مكتب','خزانة','باب','نافذة']:ui?['الرئيسية','عرض الطلب','تفاصيل الطلب','تأكيد الطلب']:['الصورة','عنوان التصميم','تفاصيل','شكل'];
@@ -137,10 +139,13 @@ window.KhudhaStudio = (() => {
       color:cover?['#473557','#261d34','#56496b','#7953b6','#332349','#514764'][i]:
         ['#7953b6','#25222c','#695879','#a88ac8','#777777'][i]
     }));
+    if(cover&&advancedCover&&!oldLayout){parts[1].size=24;parts[2].size=30;parts[4].size=28;}
     if(cover && oldLayout && !parts[0].portrait){
       for(const part of parts)part.y=Math.round(part.y*height/300);
     }
+    if(room&&detailedRoom&&!oldLayout){parts[0].x=105;parts[0].y=115;parts[0].size=90;parts[1].size=45;parts[2].size=55;parts[3].size=80;}
     if(cover)parts[0].portrait=true;
+    if(room&&detailedRoom)parts.forEach(part=>part.rotation=((Number(part.rotation)||0)%360+360)%360);
     let active=0, drag=null, template=parts[0].template||'ورقي';
     const editor=add(group,'div',null,'design-editor');
     const stage=add(editor,'div',null,'design-stage');
@@ -163,13 +168,24 @@ window.KhudhaStudio = (() => {
     const ctx=canvas.getContext('2d');
     ctx.scale(scale,scale);
     const photo=new Image();photo.onload=paint;photo.src='/assets/khudha/flower.jpg';
-    const controls={};
+    const controls={};let rotationValue=null;
     for(const [key,label,type,min,max] of [['name','النص','text'],['size','الحجم','range',16,cover?290:105],['x','الموضع الأفقي','range',20,width-20],['y','الموضع الرأسي','range',20,height-20],['color','اللون','color']]){
       const field=add(panel,'label',label,'design-field'), input=add(field,'input');
       controls[key]=input;input.type=type;
       if(min){input.min=min;input.max=max;}
+      if(room&&detailedRoom&&type==='range'&&key==='y'){input.min=10;input.max=290;}
+      if(room&&detailedRoom&&type==='range'&&key==='x'){input.min=20;input.max=420;}
       input.maxLength=36;
       input.oninput=()=>{parts[active][key]=type==='range'?+input.value:input.value;commit();};
+    }
+    if(room&&detailedRoom){
+      const field=add(panel,'label',null,'design-field');add(field,'span','الدوران');
+      const slider=add(field,'input');slider.type='range';slider.min=0;slider.max=345;slider.step=15;slider.setAttribute('aria-label','زاوية دوران العنصر');
+      controls.rotation=slider;rotationValue=add(field,'output');
+      slider.oninput=()=>{parts[active].rotation=Number(slider.value);commit();};
+      const actions=add(panel,'div',null,'architecture-rotation-actions');
+      button(actions,'تدوير 90°',()=>{parts[active].rotation=(Number(parts[active].rotation||0)+90)%360;commit();});
+      button(actions,'إعادة الدوران',()=>{parts[active].rotation=0;commit();});
     }
     if(cover){
       dropdown('قالب الغلاف',[['ورقي','ورقي · شريط جانبي'],['بنفسجي فاتح','بنفسجي · شريط سفلي'],['أبيض','أبيض · بسيط']],template,value=>{
@@ -182,6 +198,7 @@ window.KhudhaStudio = (() => {
       }
     }
     function bounds(v,i){
+      if(room&&detailedRoom)return window.KhudhaArchitecture.roomBounds(v,i);
       if(!room&&!ui&&i===0)return [v.size*(cover?1.35:1.5),v.size*(cover?.72:1)];
       if(!room&&!ui&&i===3)return [v.size,v.size];
       if(room||ui&&i%2)return [Math.max(36,v.size*1.5),Math.max(20,v.size*.7)];
@@ -195,10 +212,13 @@ window.KhudhaStudio = (() => {
       Object.assign(outline.style,{left:(v.x-w/2)/width*100+'%',top:(v.y-h/2)/height*100+'%',width:w/width*100+'%',height:h/height*100+'%'});
     }
     function sync(){
-      controls.size.max=cover&&active===0?290:cover?64:105;
+      controls.size.max=room&&detailedRoom&&active===0?140:cover&&active===0?290:cover?64:105;
       for(const key in controls)controls[key].value=parts[active][key];
+      if(rotationValue)rotationValue.textContent=String(parts[active].rotation||0)+'°';
       sel.value=active;
       controls.name.disabled=!room&&!ui&&(active===0||active===3);
+      if(advancedCover)controls.name.closest('label').hidden=active===0||active===3;
+      if(room&&detailedRoom)controls.name.closest('label').hidden=true;
       controls.color.disabled=!room&&!ui&&active===0;
       showSelection();
     }
@@ -219,6 +239,7 @@ window.KhudhaStudio = (() => {
       if(room){ctx.strokeRect(20,10,400,280);ctx.fillStyle='#51495a';ctx.font='15px sans-serif';ctx.fillText('4 م × 3 م',40,30);}
       if(ui){ctx.strokeRect(5,8,206,282);ctx.strokeRect(228,8,205,282);}
       parts.forEach((v,i)=>{ctx.fillStyle=v.color;ctx.textAlign='center';
+        if(room&&detailedRoom){window.KhudhaArchitecture.drawRoomPiece(ctx,v,i);return;}
         if(!room&&!ui&&i===0&&photo.complete&&photo.naturalWidth){const [w,h]=bounds(v,i);
           const ratio=Math.min(photo.naturalWidth/w,photo.naturalHeight/h);
           const sw=w*ratio,sh=h*ratio;
@@ -235,6 +256,12 @@ window.KhudhaStudio = (() => {
       const current=parts[active], [w,h]=bounds(current,active);
       current.x=Math.round(Math.max(w/2,Math.min(width-w/2,current.x)));
       current.y=Math.round(Math.max(h/2,Math.min(height-h/2,current.y)));
+      if(room&&detailedRoom&&active>=3){
+        const walls=[['west',Math.abs(current.x-20)],['east',Math.abs(current.x-420)],['north',Math.abs(current.y-10)],['south',Math.abs(current.y-290)]];
+        const nearest=walls.sort((a,b)=>a[1]-b[1])[0][0];current.wall=nearest;
+        if(nearest==='west'||nearest==='east'){current.x=nearest==='west'?20:420;current.y=Math.max(35,Math.min(265,current.y));}
+        else {current.y=nearest==='north'?10:290;current.x=Math.max(55,Math.min(385,current.x));}
+      }
       sync();
       paint();
       saveDesign(parts,canvas.toDataURL('image/jpeg',.82));
@@ -266,33 +293,53 @@ window.KhudhaStudio = (() => {
     };
     canvas.onpointerup=()=>{if(drag)commit();drag=null;};
     canvas.onpointercancel=()=>{drag=null;};
+    if(advancedCover)window.KhudhaGraphic.coverTests(stage,canvas,parts,recordTest);
     sync();
     paint();
+    if(room&&detailedRoom)saveDesign(parts,canvas.toDataURL('image/jpeg',.82));
 
   }
-  function mount(host,slug,step,taskId,onChange,locked=false,storedImage=null,savedSubmission=null) {
-    const task=tasks[slug][step-1],key='khudha.studio.v1.'+taskId, data=read(key)||{};
+  function taskFor(slug,step,title) {
+    const current=tasks[slug]?.[step-1];
+    if(['arch','graphic'].includes(slug) && title && current?.title!==title) {
+      const old=(slug==='arch'?window.KhudhaContent.legacyArchitecture:window.KhudhaContent.legacyGraphic)?.[step-1];
+      return old?.title===title?old:null;
+    }
+    return current;
+  }
+  function mount(host,slug,step,taskId,onChange,locked=false,storedImage=null,savedSubmission=null,taskTitle=null) {
+    const task=taskFor(slug,step,taskTitle),roomTask=step===3&&['arch','interiors'].includes(slug),oldKey='khudha.studio.v1.'+taskId,key=roomTask?'khudha.studio.room.v2.'+taskId:oldKey;
+    const previous=roomTask?read(oldKey):null;
+    const data=read(key)||(roomTask&&previous?{layout:previous.layout,0:previous[0],2:previous[1]||'',4:previous[2]||''}:{});
     host.replaceChildren();host.className='card studio-lab';host.hidden=false;
     add(host,'p','ماذا تتعلم؟ '+task.goal);
     const controls=add(host,'fieldset',null,'studio-controls');controls.disabled=locked;
     const status=element('p',null,'studio-feedback');status.setAttribute('role','status');
     const result=element('section',null,'studio-result');result.hidden=true;
     const budgetLabels=['إنستقرام','تيك توك','إعلانات Google'],staffLabels=['الطلب','التحضير','التسليم'];
-    const format=(f,v)=>{if(v==null)return '';if(['image','editor'].includes(f.type))return 'صورة مرفقة';
+    const advancedGraphic=slug==='graphic'&&task.title==='صمّم غلافًا يقنع العميل';
+    const format=(f,v)=>{if(v==null)return '';if(['design-audit','logo-lab'].includes(f.type))return window.KhudhaGraphic.format(f.type,v);if(['arch-site','arch-zones'].includes(f.type))return window.KhudhaArchitecture.format(f.type,v);if(['image','editor'].includes(f.type))return 'صورة مرفقة';
       if(f.type==='series')return f.items.map((label,i)=>label+'='+v[i]).join('، ');
       if(f.type==='test')return Array.isArray(v)?v.join('، '):'';
       if(f.type==='cleanup')return v||'';
       if(['room','plaza'].includes(f.type))return v.map((c,i)=>(f.type==='room'?['سرير','مكتب','خزانة']:['مقعد','مظلة','لوحة إرشاد'])[i]+' '+(c==null?'—':locations[c%4]+(1+Math.floor(c/4)))).join('، ');
       if(['staff','budget'].includes(f.type))return v.map((x,i)=>(f.type==='staff'?staffLabels:budgetLabels)[i]+' '+x).join('، ');
-      return Array.isArray(v)?v.join(' ← '):String(v);};
+      return Array.isArray(v)?v.join(' ← '):String(v).replace(/[\r\n]+/g,' ');};
     if(locked && savedSubmission) {
       controls.remove();
       add(host,'h3','المحاولة المحفوظة');
-      savedSubmission.split('\n').filter(s=>!s.startsWith('مرجع الصورة')).forEach(s=>add(host,'p',s));
+      if(roomTask&&!savedSubmission.includes('بيانات الغرفة · '))add(host,'p','هذه المحاولة قُبلت بقواعد سابقة. ابدأ تجربة جديدة لتطبيق فحص المخطط ومطابقة الأسباب.','studio-feedback');
+      savedSubmission.split('\n').filter(s=>!s.startsWith('مرجع الصورة')&&!s.startsWith('بيانات الغلاف')&&!s.startsWith('بيانات الغرفة')).forEach(s=>{
+        if(s.startsWith('نتيجة اختبار الشعار · ')){try{const v=JSON.parse(s.slice(s.indexOf(' · ')+3));s='نتيجة اختبار الشعار · '+(v.selected==='wordmark'?'اتجاه الاسم':'اتجاه الرمز')+'؛ اختُبر بحجم صغير وبلون واحد.';}catch{}}
+        add(host,'p',s);
+      });
       if(storedImage){const img=add(host,'img',null,'studio-upload');img.src=storedImage;img.alt='الصورة المحفوظة مع المحاولة';}
       return {validate:()=>false,setLocked:()=>{},validateSilent:()=>false,summary:()=>savedSubmission,image:()=>undefined};
     }
-    function check(){for(const [i,f] of task.fields.entries()){const v=data[i];
+    function check(){if(advancedGraphic&&!window.KhudhaGraphic.coverReady(data.layout,data.coverTests))return 'اختبر النسخة المصغرة والرمادية بعد آخر تعديل، ثم أضف تفسير قراراتك.';
+      for(const [i,f] of task.fields.entries()){const v=data[i];
+        if(['design-audit','logo-lab'].includes(f.type)&&!window.KhudhaGraphic.complete(f.type,v))return 'أكمل الاختيار واختباري الشعار قبل إرسال التوصية.';
+        if(['arch-site','arch-zones'].includes(f.type)&&!window.KhudhaArchitecture.complete(f.type,v))return 'أكمل القرارات على الخريطة أو ضع الفراغات الأربعة في المخطط.';
         if(f.type==='test'&&(!Array.isArray(v)||!f.items.every(item=>v.includes(item))))return 'شغّل اختباري الموعد العادي وما قبل منتصف الليل.';
         if(f.type==='series'&&(!Array.isArray(v)||v.length!==f.items.length||v.some(x=>!Number.isInteger(+x)||+x<1||+x>999)))return 'أدخل قيمة صحيحة بين 1 و999 لكل ساعة.';
         if(f.type==='cleanup'&&v!=='حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد')return 'اختر الصف 3 ثم نفّذ تنظيف السجل وافحص الجدول الناتج.';
@@ -302,7 +349,7 @@ window.KhudhaStudio = (() => {
         if(f.type==='budget'&&v.reduce((a,b)=>a+b,0)!==500)return 'وزع 500 ريال كاملة.';
         if(f.type==='staff'&&v.reduce((a,b)=>a+b,0)!==4)return 'وزع 4 موظفين بالضبط.';
       }return '';}
-    function summary(){return task.fields.map((f,i)=>f.label+' · '+format(f,data[i])).join('\n')+(data.imageHash?'\nمرجع الصورة · '+data.imageHash:'')+(slug==='web-development'&&step===3?'\nوقت التنبيه · '+minutes(data[1],+data[2]):'');}
+    function summary(){return task.fields.map((f,i)=>f.label+' · '+format(f,data[i])).join('\n')+(roomTask?'\nبيانات الغرفة · '+JSON.stringify(data.layout||null):'')+(advancedGraphic?'\nبيانات الغلاف · '+JSON.stringify(window.KhudhaGraphic.coverReport(data.layout,data.coverTests)):'')+(data.imageHash?'\nمرجع الصورة · '+data.imageHash:'')+(slug==='web-development'&&step===3?'\nوقت التنبيه · '+minutes(data[1],+data[2]):'');}
     function write(){const error=check();onChange(error?'':summary());return save(key,data);}
     function change(i,v){data[i]=v;result.hidden=true;status.textContent=write()?'':'تعذّر حفظ المسودة محليًا. يمكنك إرسال المحاولة الآن.';}
     if(task.link){const a=add(controls,'a','افتح '+task.link,'studio-link');a.href=task.link==='Canva'?'https://www.canva.com/':'https://www.figma.com/';a.target='_blank';a.rel='noopener';}
@@ -325,7 +372,9 @@ window.KhudhaStudio = (() => {
     if(slug==='marketing'&&step===1)art(add(controls,'div',null,'studio-poster'),'posters',0);
     if(slug==='urban'&&step===1){const map=add(controls,'div',null,'urban-map');['المخزن','المدرسة','الحديقة','شارع رئيسي','مواقف','المحطة','مساكن'].forEach(s=>add(map,'span',s));}
     task.fields.forEach((f,i)=>{const group=add(controls,'fieldset');add(group,'legend',f.label);const set=v=>change(i,v);
-      if(f.type==='editor'){design(group,f.mode,data.layout,(parts,jpeg)=>{data.layout=parts;data.imageHash=Date.now().toString(36);set(jpeg);});}
+      if(['design-audit','logo-lab'].includes(f.type)){window.KhudhaGraphic.render(group,f.type,data[i],set);}
+      else if(['arch-site','arch-zones'].includes(f.type)){window.KhudhaArchitecture.render(group,f.type,data[i],set);}
+      else if(f.type==='editor'){design(group,f.mode,data.layout,(parts,jpeg)=>{data.layout=parts;data.imageHash=Date.now().toString(36);set(jpeg);},roomTask,advancedGraphic,(test,signature)=>{data.coverTests??={};data.coverTests[test]=signature;write();});}
       else if(f.type==='cleanup'){const out=add(group,'div');const run=button(group,'احذف النسخة المكررة وافحص الجدول',()=>{if(data[0]!=='3'){out.textContent='لم يُحذف أي صف. راجع المعرّف والساعة، ثم اختر الصف 3.';return;}
         data[i]='حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد';out.replaceChildren();const [head,...rows]=task.table;const cleaned=rows.filter((_,index)=>index!==2);add(out,'p','الجدول المنقح: بقي سجل واحد للزيارة A12 عند 9:00.');table(out,[head,...cleaned]);change(i,data[i]);});run.setAttribute('aria-label',f.label+': احذف النسخة المكررة وافحص الجدول الناتج');}
       else if(f.type==='test'){const done=Array.isArray(data[i])?data[i]:[];const choices=add(group,'div',null,'studio-choices');const testOut=add(group,'output');
@@ -353,7 +402,7 @@ window.KhudhaStudio = (() => {
         labels.forEach((s,j)=>{const l=add(group,'label',s),n=add(l,'input');n.type='number';n.min=0;n.max=staff?4:500;n.value=values[j];n.oninput=()=>{values[j]=Math.max(0,Math.min(+n.max,Math.floor(+n.value||0)));n.value=values[j];caption();set(values.slice());};});caption();group.append(total);}
       else if(f.type==='margin'){const sample=add(group,'div',null,'stamp-preview');add(sample,'b','بُن');const slider=add(group,'input');slider.type='range';slider.min=1;slider.max=16;slider.value=data[i]||1;slider.setAttribute('aria-label',f.label);const out=add(group,'output');
         const paint=()=>{out.textContent=slider.value+' ملم';sample.style.padding=slider.value*2+'px';};slider.oninput=()=>{paint();set(+slider.value);};paint();}
-      else {const n=add(group,'input');n.type=['url','number','time'].includes(f.type)?f.type:'text';n.value=data[i]??'';n.maxLength=150;n.setAttribute('aria-label',f.label);if(f.min!=null){n.min=f.min;n.max=f.max;}n.oninput=()=>set(n.value);}
+      else {const n=add(group,f.maxLength>150?'textarea':'input');if(f.maxLength>150)n.rows=3;else n.type=['url','number','time'].includes(f.type)?f.type:'text';n.value=data[i]??'';n.maxLength=f.maxLength||150;n.setAttribute('aria-label',f.label);if(f.min!=null){n.min=f.min;n.max=f.max;}n.oninput=()=>set(n.value);}
     });
     function project(){const err=check();if(err){status.textContent=err;return false;}
       result.replaceChildren();result.hidden=false;add(result,'h3',task.title);
@@ -380,5 +429,5 @@ window.KhudhaStudio = (() => {
     host.append(status,result);
     return {validateSilent:()=>!check(),validate:()=>{const e=check();if(e){status.textContent=e;host.scrollIntoView({block:'center'});}return !e;},image:()=>{const i=task.fields.findIndex(f=>['image','editor'].includes(f.type));return i>=0?data[i]?.split(',')[1]:undefined;},setLocked:v=>{controls.disabled=v;},summary,project};
   }
-  return {introduction,trackInfo,mount};
+  return {introduction,trackInfo,mount,taskFor};
 })();

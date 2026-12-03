@@ -26,6 +26,9 @@ internal static class KhudhaStructuredChecks
 {
     internal static StructuredTaskReview? Evaluate(string slug, int number, TaskContent task, string submission)
     {
+        if (KhudhaRoomChecks.Evaluate(slug, number, task, submission) is { } roomReview) return roomReview;
+        if (KhudhaGraphicChecks.Evaluate(slug, number, task, submission) is { } graphic) return graphic;
+        if (KhudhaArchitectureChecks.Evaluate(slug, number, task, submission) is { } architecture) return architecture;
         if (slug is not ("operations" or "data-analysis" or "web-development" or "arch" or "interiors") || task.Criteria.Length != 2) return null;
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var line in submission.Split('\n'))

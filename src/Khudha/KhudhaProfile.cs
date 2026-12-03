@@ -75,8 +75,8 @@ public static class KhudhaProfile
         group.MapPost("/password", async (PasswordEdit input, HttpContext h, KhudhaAccounts accounts) =>
         {
             var password = input.NewPassword ?? "";
-            if (password.Length is < 15 or > 128 || !password.Any(char.IsLetter) || !password.Any(char.IsDigit) || !password.Any(c => char.IsSymbol(c) || char.IsPunctuation(c)))
-                throw new FlowFault(400, "اختر كلمة مرور من 15 إلى 128 حرفًا، فيها حروف ورقم ورمز.");
+            if (password.Length is 0 or > 128)
+                throw new FlowFault(400, "أدخل كلمة مرور لا تتجاوز 128 حرفًا.");
             if (string.IsNullOrEmpty(input.CurrentPassword) || input.CurrentPassword.Length > 128) throw new FlowFault(400, "أدخل كلمة المرور الحالية.");
             if (password == input.CurrentPassword) throw new FlowFault(400, "اختر كلمة مرور مختلفة عن الحالية.");
             await using var db = await Open(accounts, h.RequestAborted);

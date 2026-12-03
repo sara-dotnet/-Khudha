@@ -75,9 +75,6 @@ public sealed class KhudhaAccounts(IConfiguration configuration)
         var displayName = input.DisplayName?.Trim() ?? "";
         if (register && (displayName.Length is < 2 or > 60 || !displayName.Any(char.IsLetter) || displayName.Any(char.IsControl)))
             throw new FlowFault(400, "أدخل اسمًا من حرفين إلى 60 حرفًا.");
-        if (register && (password.Length < 15 || !password.Any(char.IsLetter)
-            || !password.Any(char.IsDigit) || !password.Any(c => char.IsSymbol(c) || char.IsPunctuation(c))))
-            throw new FlowFault(400, "اختر كلمة مرور من 15 حرفًا على الأقل، فيها حروف ورقم ورمز.");
         var ct = h.RequestAborted;
         await using var connection = await OpenAsync(ct);
         Guid id;

@@ -1,0 +1,83 @@
+/* Khudha: shared spacing corrections, loaded after page styles. */
+:root{--action-gap:12px;--section-gap:20px}
+/* Explicit action groups wrap at narrow widths without touching. */
+:is(.feature-actions,.hero-actions,.experience-actions,.editor-actions,.demo-footer,.robot-toolbar,.python-controls,.submission-footer,.auth-switch,.foot-bottom,.track-card-top,.discovery-demo-heading,.discovery-topics-heading){gap:var(--action-gap);row-gap:12px;flex-wrap:wrap}
+:is(.orientation-next,.next-card){gap:16px;flex-wrap:wrap}
+:is(.orientation-next,.next-card)>div{min-width:0;flex:1 1 250px}
+:is(.feature-actions,.hero-actions,.experience-actions,.editor-actions)>:is(button,a){max-width:100%}
+:is(.button,.btn,.main-action,.quiet,.profile-primary,.profile-cancel,.profile-edit-button){line-height:1.65}
+/* The completion summary has text rows and a distinct action row. */
+#course-complete-card{display:flex;flex-wrap:wrap;align-items:center;gap:16px 14px}
+#course-complete-card[hidden]{display:none!important}
+#course-complete-card>:is(h2,p){flex:0 0 100%;margin:0;min-width:0;overflow-wrap:anywhere}
+#course-complete-card>:is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:0;min-height:48px;max-width:100%;white-space:normal;text-align:center}
+/* Progress page: these groups were rendered without a layout definition. */
+.split{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 18px;min-width:0}
+.split>:is(h2,h3,strong){min-width:0;overflow-wrap:anywhere}
+.split>.split{justify-content:flex-start;gap:12px;max-width:100%}
+.split>:is(button,a){margin:0;max-width:100%;white-space:normal}
+#interests>.split{align-items:flex-start;margin-bottom:16px}
+#interests>.split>h2{flex:1 1 260px;line-height:1.55}
+#interests>.split>.split{flex:0 1 auto}
+.task-list>li{padding-block:16px}
+.task-list .split{align-items:flex-start;gap:10px 16px}
+.task-list .split>strong{flex:1 1 180px;line-height:1.7}
+.task-list .status{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;max-width:100%;padding:4px 10px;border-radius:99px;background:var(--soft);line-height:1.7;white-space:normal}
+.task-list>li>p{margin-block:8px 0;line-height:1.85;overflow-wrap:anywhere}
+#experiences>.card{display:grid;gap:16px;align-content:start}
+#experiences>.card>.task-list{margin-block:0}
+#experiences>.card>.interest{display:grid;gap:16px;margin-block:0}
+#experiences .interest label{display:grid;gap:8px;line-height:1.7;min-width:0}
+#experiences>.card>.main-action{justify-self:start;margin:0;min-height:46px}
+#interests .chat-form{gap:12px;margin-block-start:16px}
+#interests .chat-count{margin-block:12px}
+#interests .recommendation{margin-block:12px;line-height:1.85}
+/* Form rows align to their control row, even when validation adds text below. */
+#home-view #start-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:start;gap:16px 20px}
+#home-view #start-form>.field{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;margin:0}
+#home-view #start-form>.field>label{display:block;font-size:17px;line-height:26px;min-height:26px;height:auto;margin:0!important;padding:0;white-space:nowrap}
+#home-view #start-form :is(.choice-trigger,.major-input){box-sizing:border-box;height:56px!important;min-height:56px!important;max-height:56px;width:100%;font-size:17px;line-height:1.5}
+#home-view #start-form>.button{grid-column:auto;align-self:start;margin:34px 0 0!important;height:56px!important;min-height:56px!important;display:inline-flex;align-items:center;justify-content:center;gap:12px;padding-block:10px;font-size:17px;line-height:1.5;white-space:nowrap}
+#home-view #start-form .choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px 8px 10px}
+#home-view #stage-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#home-view #major-input{padding-inline-start:16px;padding-inline-end:62px}
+#home-view :is(.major-combobox,.choice-combobox){min-width:0;position:relative}
+/* A geometric chevron avoids baseline shifts in Arabic fonts. */
+#home-view #start-form .choice-chevron,
+#home-view #major-toggle{box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:var(--soft)!important;color:var(--purple)!important;line-height:0!important;font-size:0!important}
+#home-view #major-toggle{position:absolute;top:50%!important;inset-inline-end:10px!important;transform:translateY(-50%)!important}
+#home-view #major-toggle>span{display:grid;place-items:center;width:100%;height:100%;font-size:0;line-height:0}
+#home-view #start-form .choice-chevron::before,
+#home-view #major-toggle>span::before{content:"";display:block;box-sizing:border-box;width:9px;height:9px;border:0;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);direction:ltr}
+#home-view #start-form .choice-trigger[aria-expanded=true] .choice-chevron{transform:rotate(180deg)}
+#home-view #major-toggle[aria-expanded=true]>span{transform:rotate(180deg)}
+#home-view #start-form .field-error{margin:0;line-height:1.75}
+/* Keep titles, badges, labels and controls visually separated. */
+.card-top{gap:16px;flex-wrap:wrap;align-items:center}
+.card-top h2{min-width:0;overflow-wrap:anywhere}
+.card-top .small-badge{max-width:100%;margin:0}
+.track-card-top{align-items:center;gap:12px}
+.track-card{gap:14px}
+:is(.studio-choices,.studio-palette,.identity-proof){gap:12px}
+:is(.studio-card,.studio-lab) fieldset>:is(button,.studio-link){margin:6px}
+:is(.design-panel,.lab-input){row-gap:12px}
+:is(.studio-card,.studio-lab) legend{margin-bottom:10px;line-height:1.7}
+.auth-switch{display:flex;align-items:center;justify-content:center;gap:10px 14px}
+.auth-switch>button{margin:0}
+.panel-footer{gap:16px;flex-wrap:wrap}
+@media(max-width:960px){
+ #home-view #start-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #home-view #start-form>.button{grid-column:1/-1;justify-self:start;margin-top:0!important}
+}
+@media(max-width:600px){
+ #home-view #start-form{grid-template-columns:minmax(0,1fr);gap:18px}
+ #home-view #start-form>.button{grid-column:auto;justify-self:stretch;width:100%}
+ #course-complete-card>:is(button,a){flex:1 1 100%;width:100%}
+ #interests>.split>.split{flex:1 1 100%}
+ #interests>.split>.split>button{flex:1 1 130px}
+ .task-list .split>strong{flex-basis:150px}
+ .panel-footer .editor-actions{width:100%;gap:12px}
+ .split{row-gap:14px}
+}
+:is(.controls,.major-phases){gap:12px;row-gap:12px;flex-wrap:wrap}
+:is(.studio-track,.track-card) :is(p,li){line-height:1.85}

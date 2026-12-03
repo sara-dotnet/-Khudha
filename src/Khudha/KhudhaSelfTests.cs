@@ -58,7 +58,11 @@ public static class KhudhaSelfTests
             && linkedDetective.Completed && linkedDetective.Strengths.Any(x => x.Contains("بدليل محدد")),
             "digital investigation explanation must be connected to a selected technical clue");
 
-        var roomChoiceTask = catalog.FindExperience("arch")!.Templates.Single(t => t.Difficulty == 1).Content;
+        var roomChoiceTask = new TaskContent("أي غرفة تريد أن تعيش فيها؟", ["اختر غرفة وسببًا."], "الغرفة، سبب اختياري",
+            ["اختيار غرفة من الصورتين.", "تحديد سبب شخصي للاختيار."], "افحص ما يظهر في الصورة.");
+        KhudhaArchitectureSelfTests.Run(catalog);
+        KhudhaGraphicSelfTests.Run(catalog);
+        KhudhaRoomSelfTests.Run(catalog);
         var closedWithLight = KhudhaStructuredChecks.Evaluate("arch", 1, roomChoiceTask,
             "الغرفة · غرفة بجدار مغلق\nسبب اختياري · نور القراءة")!.Finish(roomChoiceTask);
         var closedWithPrivacy = KhudhaStructuredChecks.Evaluate("arch", 1, roomChoiceTask,

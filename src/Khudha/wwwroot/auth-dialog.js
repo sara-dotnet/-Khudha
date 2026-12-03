@@ -33,7 +33,7 @@
     submit.textContent = byId('auth-title').textContent;
     for (const field of ['auth-name-field', 'auth-confirm-field', 'auth-password-rule']) byId(field).hidden = !create;
     name.required = confirmation.required = create;
-    password.minLength = create ? 15 : 1;
+    password.minLength = 1;
     password.autocomplete = create ? 'new-password' : 'current-password';
     password.value = confirmation.value = '';
     setPasswordVisibility(false);

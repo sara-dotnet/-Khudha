@@ -14,3 +14,9 @@ html[data-theme="dark"] :is(.auth-visual,.feature-image){background-color:var(--
 html[data-theme="dark"] :is(.choice-option:hover,.major-option:hover,.theme-choice:has(input:checked),.starter-hint,.deliverable,.inline-note,.message,.references,.learning-task-outline){background-color:var(--soft);color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] :is(.auth-dialog)::backdrop{background:#000b;backdrop-filter:blur(8px)}
 .auth-avatar{overflow:hidden}.auth-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* A single avatar target, without a text label, on every page. */
+a.account-avatar-link{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-width:46px!important;max-width:46px!important;min-height:46px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid var(--line)!important;background:var(--soft)!important;overflow:hidden;box-shadow:none!important;line-height:1!important}
+a.account-avatar-link .auth-avatar{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;margin:0!important;padding:0!important;border-radius:50%!important;font-size:20px!important;font-weight:700;color:var(--purple)!important;background:transparent!important}
+a.account-avatar-link .auth-avatar img{display:block;width:100%!important;height:100%!important;object-fit:cover}
+a.account-avatar-link:focus-visible{outline:3px solid var(--purple);outline-offset:4px}

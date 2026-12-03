@@ -280,8 +280,11 @@ public sealed class KhudhaFlow
             }
             // Idempotent retries above remain valid; new writes require the current active task.
             AssertReviewable(task, tasks.Max(t => t.Number));
-            var taskContent = ParseTask(task.Json);
-            bool needsImage = (taskContent.Title is "صمم غلافك" or "صمم غرفة أحلامك" or "ابنِ حملة لمنتجك" or "صمم غرفة نوم وعمل" or "صمم رحلة من شاشتين") && !taskContent.Instructions.Any(x => x.Contains("Figma"));
+            var taskContent = CurrentDisplayTask(field, task);
+            if (task.Status == "Active" && ((field.Slug == "graphic" && taskContent.Title == "شخّص ملصق العميل") || KhudhaRoomChecks.Applies(field.Slug, task.Number, taskContent.Title)))
+                await ExecuteAsync("UPDATE dbo.Tasks SET TaskJson=@json WHERE Id=@id AND Status='Active';", ct,
+                    ("@json", JsonSerializer.Serialize(taskContent, KhudhaAi.Json)), ("@id", task.Id));
+            bool needsImage = (taskContent.Title is "صمم غلافك" or "صمّم غلافًا يقنع العميل" or "صمم غرفة أحلامك" or "ابنِ حملة لمنتجك" or "صمم غرفة نوم وعمل" or "صمم رحلة من شاشتين") && !taskContent.Instructions.Any(x => x.Contains("Figma"));
             byte[]? picture = null;
             if (needsImage)
             {
@@ -359,7 +362,8 @@ public sealed class KhudhaFlow
                 {
                     var references = await ReferencesAsync(session.FieldId
                         ?? throw new FlowFault(400, "اختر مسارك أولاً."), ct);
-                    review = await _ai.ReviewAsync(Stages[session.Stage], references.Notes,
+                    var gradingNotes = references.Notes + "\n" + KhudhaGraphicChecks.GradingContext(taskContent.Title) + "\n" + KhudhaRoomChecks.GradingContext(field.Slug, task.Number, taskContent, submission);
+                    review = await _ai.ReviewAsync(Stages[session.Stage], gradingNotes,
                         taskContent, submission, ct, session.Major, field.Slug, picture,
                         fixedReview?.ReasoningCriterion, fixedReview?.Reasoning);
                     if (fixedReview is not null)
@@ -419,8 +423,10 @@ public sealed class KhudhaFlow
             string answer;
             try
             {
-                answer = await _ai.HintAsync(Stages[session.Stage], references.Notes, ParseTask(task.Json),
-                    question, draft, JsonSerializer.Serialize(contextMessages.TakeLast(8), KhudhaAi.Json), ct, session.Major);
+                answer = KhudhaArchitectureChecks.Hint(task.Number, ParseTask(task.Json).Title, question)
+                    ?? KhudhaGraphicChecks.Hint(ParseTask(task.Json).Title)
+                    ?? await _ai.HintAsync(Stages[session.Stage], references.Notes, ParseTask(task.Json),
+                        question, draft, JsonSerializer.Serialize(contextMessages.TakeLast(8), KhudhaAi.Json), ct, session.Major);
             }
             catch (AiFailure error)
             {
@@ -589,7 +595,7 @@ public sealed class KhudhaFlow
         var rows = await ReadAsync("""
             SELECT s.Id, COALESCE(f.Name, JSON_VALUE(s.DiscoveryAnswersJson,'$.major'), N'تجربة'),
                 t.SequenceNumber, t.TaskJson, t.Status, s.StudentStage,
-                JSON_VALUE(s.DiscoveryAnswersJson,'$.major'), review.ReviewJson
+                JSON_VALUE(s.DiscoveryAnswersJson,'$.major'), review.ReviewJson, f.Slug, o.LinkedAt
             FROM dbo.KhudhaSessionOwners o
             JOIN dbo.Sessions s ON s.Id=o.SessionId
             LEFT JOIN dbo.Fields f ON f.Id=s.FieldId
@@ -606,12 +612,14 @@ public sealed class KhudhaFlow
                 Title = r.IsDBNull(3) ? null : ParseTask(r.GetString(3)).Title,
                 Status = r.IsDBNull(4) ? null : r.GetString(4), Stage = r.GetString(5),
                 Major = r.IsDBNull(6) ? r.GetString(1) : r.GetString(6),
+                FieldSlug = r.IsDBNull(8) ? null : r.GetString(8),
+                LinkedAt = DateTime.SpecifyKind(r.GetDateTime(9), DateTimeKind.Utc),
                 Goal = r.IsDBNull(3) ? null : ParseTask(r.GetString(3)).Deliverable,
                 Feedback = r.IsDBNull(7) ? null : string.Join(" ",
                     JsonSerializer.Deserialize<ReviewContent>(r.GetString(7), KhudhaAi.Json)?.Strengths ?? []) },
             h.RequestAborted, ("@account", account));
-        return rows.GroupBy(row => new { row.Id, row.Name, row.Stage, row.Major }).Select(group => new {
-            group.Key.Id, group.Key.Name, group.Key.Stage, group.Key.Major, Total = 3, Completed = group.Count(row => row.Status == "Completed"),
+        return rows.GroupBy(row => new { row.Id, row.Name, row.Stage, row.Major, row.FieldSlug, row.LinkedAt }).Select(group => new {
+            group.Key.Id, group.Key.Name, group.Key.Stage, group.Key.Major, group.Key.FieldSlug, group.Key.LinkedAt, Total = 3, Completed = group.Count(row => row.Status == "Completed"),
             Tasks = group.Where(row => row.Title is not null).Select(row => new { row.Title, row.Status, row.Goal, row.Feedback })
         }).ToArray();
     }
@@ -738,6 +746,11 @@ public sealed class KhudhaFlow
     {
         var saved = ParseTask(task.Json);
         if (field is null) return saved;
+        if (task.Status == "Active" && ((field.Slug == "graphic" && saved.Title == "شخّص ملصق العميل") || KhudhaRoomChecks.Applies(field.Slug, task.Number, saved.Title)))
+        {
+            var revised = _catalog.FindExperience(field.Slug)?.Templates.FirstOrDefault(t => t.Difficulty == task.Number)?.Content;
+            if (revised?.Title == saved.Title) return revised with { Source = saved.Source, StarterCode = saved.StarterCode };
+        }
         var robot = KhudhaRobot.AppliesTo(field.Slug, task.Number, saved);
         var detective = KhudhaDetective.AppliesTo(field.Slug, task.Number);
         var python = KhudhaPythonIntro.AppliesTo(field.Slug, task.Number);
