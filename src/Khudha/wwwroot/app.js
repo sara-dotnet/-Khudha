@@ -828,7 +828,19 @@ window.KhudhaRobotMaze?.init();
 window.KhudhaDetective?.init();
 window.KhudhaPythonIntro?.init();
 
-byId('attempt-form').addEventListener('submit', async event => {
+const completionDialog = byId('experience-completion');
+function showExperienceCompletion(snapshot) {
+  const field = snapshot.learningPlan?.experienceName || snapshot.session?.field?.name || snapshot.session?.major;
+  text('completion-field', field || '');
+  if (!completionDialog.open) completionDialog.showModal();
+}
+byId('completion-home').addEventListener('click', event => {
+  event.preventDefault();
+  completionDialog.close();
+  navigateTo('#home');
+});
+
+byId('attempt-form').addEventListener('submit',  async event => {
   event.preventDefault();
   if (state.busy || !state.taskId || state.snapshot?.currentTask?.status !== 'Active') return;
   if (!byId('detective-lab').hidden) {
@@ -850,14 +862,18 @@ byId('attempt-form').addEventListener('submit', async event => {
     render(await api(`/api/tasks/${state.taskId}/attempts`, { requestId, submission, image:state.studio?.image() }));
     await updateGuestProgress(state.snapshot);
     if (state.snapshot?.experienceComplete) {
-      location.assign('/progress/?result=1');
+      showExperienceCompletion(state.snapshot);
       return;
     }
     scrollPage(byId('review-card'), { block: 'nearest' });
   } catch (error) {
     if (error.details?.attemptId) state.lastAttempt.id = error.details.attemptId;
     notice(error.message);
-    try { render(await api('/api/session')); } catch { /* Keep the local draft if the server is unavailable. */ }
+    try {
+      const snapshot = await api('/api/session');
+      render(snapshot);
+      if (snapshot.experienceComplete) showExperienceCompletion(snapshot);
+    } catch { /* Keep the local draft if the server is unavailable. */ }
   } finally { busy(false); }
 });
 

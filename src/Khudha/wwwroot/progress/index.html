@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تقدمي | خُضها</title>
+<title>تَقَدُّمي | خُضها</title>
 <link rel="stylesheet" href="/styles.css?v=high-2">
 <style>
 :root {
@@ -124,7 +124,6 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
 .save-progress:hover { background:#68449f; }
 .save-progress .save-arrow { font-size:1.2rem; line-height:1; }
 .hero { position: relative; isolation: isolate; min-height: 175px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 26px 30px; overflow: hidden; }
-.hero::after { position: absolute; z-index: -1; content: ""; width: 190px; height: 190px; inset-inline-end: -26px; inset-block-start: -76px; border: 1px solid #d9cce9; border-radius: 50%; box-shadow: 0 0 0 22px #f3edf8, 0 0 0 23px #e6dbee, 0 0 0 45px #f9f6fb, 0 0 0 46px #eee7f6; pointer-events: none; }
 .hero h1 { font-size: clamp(2.65rem, 5vw, 4.1rem); margin-bottom: 7px; }
 .hero p { max-width: 30ch; }
 .hero label { margin-block-start: auto; }
@@ -207,7 +206,14 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
 <link rel="stylesheet" href="/platform-type.css?v=quick-smooth-5">
 <script defer src="/khudha-motion.js?v=quick-smooth-5"></script>
 <link rel="stylesheet" href="/journey.css?v=open-2">
-</head>
+<style>
+main .hero.split { display:grid; grid-template-columns:1fr auto; gap:1rem; align-items:center; }
+main .hero label { margin:0; color:var(--ink); }
+.record-links { grid-column:1/-1; display:flex; gap:.75rem; flex-wrap:wrap; }
+.record-links a { color:var(--ink); background:var(--soft); padding:.4rem .8rem; border-radius:.6rem; }
+:is(#comparison,#interests,#experiences-heading) { scroll-margin-top:7rem; }
+@media(max-width:640px){main .hero.split { grid-template-columns:1fr; }}
+</style></head>
 <body>
 <header class="site-header khudha-home-header"><div class="wrap nav">
   <div class="nav-main">
@@ -215,7 +221,7 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
     <nav class="navlinks" aria-label="التنقل الرئيسي">
       <a class="nav-link" href="/#home">الرئيسية</a>
       <a class="nav-link" href="/#my-experience">تجربتي</a>
-      <a class="nav-link active" href="/progress/" aria-current="page">تقدمي</a>
+      <a class="nav-link active" href="/progress/" aria-current="page">تَقَدُّمي</a>
     </nav>
   </div>
   <div id="progress-nav-actions" class="nav-actions"><a id="progress-auth-link" class="auth-nav" href="/?account=login">تسجيل</a></div>
@@ -223,16 +229,17 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
 <p id="progress-status" class="wrap" role="status">جارٍ تحميل تقدمك…</p>
 <section id="empty-journey" class="empty-journey" aria-labelledby="empty-title" hidden>
   <div class="empty-symbol" aria-hidden="true"><i></i><i></i><i></i></div>
-  <h1 id="empty-title">تقدمي</h1>
+  <h1 id="empty-title">تَقَدُّمي</h1>
   <p>أكمل مهمتك الأولى لتظهر هنا نتيجة تجربتك.</p>
   <a id="empty-action" class="journey-link" href="/#start-section">اختر تخصصًا وابدأ ←</a>
 </section>
 <main class="wrap" hidden>
   <section class="hero split">
-    <div><h1>تقدمي</h1><p>إنجازك واهتماماتك بعد كل تجربة.</p></div>
+    <div><h1>تَقَدُّمي</h1><p>راجع مهامك، وقارن بين التخصصات التي جرّبتها.</p></div>
     <label>المرحلة الدراسية
       <select id="stage"><option value="school">ثانوي أو خريج ثانوي</option><option value="university">جامعي أو خريج جامعة</option></select>
     </label>
+    <nav class="record-links" aria-label="أقسام تَقَدُّمي"><a href="#experiences-heading">تجاربي ومهامي</a><a href="#comparison">مقارنة التجارب</a><a href="#interests">اهتماماتي</a></nav>
   </section>
   <section class="stats" id="stats" aria-label="ملخص الإنجاز"></section>
   <section class="card compare" id="comparison" aria-labelledby="compare-heading">
@@ -253,7 +260,7 @@ main.wrap { width:min(1220px, calc(100% - 64px)); padding-block:32px 60px; }
   <div class="grid">
     <section aria-labelledby="experiences-heading" class="stack"><h2 id="experiences-heading">التجارب والمهام</h2><div id="experiences" class="stack"></div></section>
     <section id="interests" class="card chat" aria-labelledby="chat-heading">
-      <div class="split"><h2 id="chat-heading">أي الأنشطة تناسب اهتماماتك؟</h2><div class="split"><button id="suggest-button" class="main-action" type="button">اعرض اقتراحاتي</button><button id="restart" class="quiet" type="button">ابدأ من جديد</button></div></div>
+      <div class="split"><h2 id="chat-heading">أي الأنشطة تناسب اهتماماتك؟</h2><div class="split"><button id="suggest-button" class="main-action" type="button">اقترح لي مسارًا</button><button id="restart" class="quiet" type="button">ابدأ من جديد</button></div></div>
       <p class="chat-count" id="chat-count" aria-live="polite">الأسئلة 0 من 20</p>
       <div id="messages" class="messages" role="log" aria-label="المحادثة"></div>
       <form id="chat-form" class="chat-form">
@@ -348,13 +355,13 @@ function renderExperience(experience){
     };
     picker.append(select);top.after(picker);
   }
-  const resume = element("button","افتح التجربة","main-action");
+  const resume = element("button",completed(experience) < experience.tasks.length ? "تابع من حيث توقفت" : "افتح التجربة","main-action");
   resume.type = "button";
   resume.onclick = async () => {
     resume.disabled = true;
     try {
       if (experience.owned) await accountPost("/sessions/" + experience.id);
-      location.assign("/");
+      location.assign("/#my-experience");
     } catch {
       resume.disabled = false;
       if (!card.querySelector("[role=alert]")) {
@@ -577,22 +584,36 @@ function scorePaths(){
     score:path.keywords.reduce((sum,word)=>sum+(text.includes(word)?1:0),0)
   })).sort((a,b)=>b.score-a.score);
 }
-function suggestPath(path,rank){
-  const reason = path.score
-    ? "ظهر هذا الخيار من اهتمامك بـ"+path.keywords.filter(word=>Object.values(answers).join(" ").includes(word)).slice(0,2).join(" و")+" في إجاباتك."
-    : "ما زلنا نجمع عن اهتماماتك. هذه تجربة قصيرة تساعدك على الاكتشاف.";
+function showResult(path, reason){
+  $("choices").replaceChildren();
   const card = element("article",undefined,"recommendation");
-  card.append(element("span","اقتراح "+rank,"tag"),element("h3",path.name),element("p","مهنة للاستكشاف: "+path.job),element("p",reason),element("p","خطوة مقترحة: "+path.next));
+  card.append(element("h3",path.name),element("p",reason),element("p",path.next));
   $("messages").append(card);
+  $("messages").scrollTop = $("messages").scrollHeight;
+  action("اقتراح مسار آخر",resetChat,"quiet");
 }
 function showRecommendations(){
+  if (!step || $("suggest-button").disabled) return;
+  $("suggest-button").disabled=true;
   $("chat-form").hidden=true;
   $("choices").replaceChildren();
-  $("chat-status").textContent="";
-  message("خُضها","اقتراحات من إجاباتك");
-  scorePaths().slice(0,3).forEach((path, index) => suggestPath(path, index + 1));
-  $("messages").scrollTop = $("messages").scrollHeight;
-  if(step<MAX_QUESTIONS) action("اسألني أكثر",askMore,"quiet");
+  const ranked=scorePaths();
+  const best=ranked[0];
+  const close=ranked.filter(path => !best.score || (path.score>0 && best.score-path.score<=1));
+  if (close.length===1){
+    const clue=best.keywords.find(word=>Object.values(answers).some(answer=>answer.includes(word)));
+    showResult(best,"ذكرت «"+clue+"» في إجابتك. يمكنك استكشاف هذا الاهتمام في مسار "+best.name+".");
+    return;
+  }
+  message("خُضها","لو أتيح لك تنفيذ نشاط واحد الآن، فأيّها تختار؟");
+  for(const path of close){
+    action(path.next,()=>{
+      step++;
+      updateCounter();
+      message("أنت",path.next);
+      showResult(path,"اخترت هذا النشاط، وهو من الأعمال التي ستجرّبها في مسار "+path.name+".");
+    });
+  }
 }
 function updateCounter(){
   $("chat-count").textContent = "الأسئلة " + step + " من " + MAX_QUESTIONS;
@@ -615,11 +636,12 @@ function submitAnswer(event){
   message("أنت",answer);
   input.value="";
   step++;
+  $("suggest-button").disabled=false;
   updateCounter();
   $("choices").replaceChildren();
-  if(step>=MAX_QUESTIONS){
+  if(step>=MAX_QUESTIONS-1){
     $("chat-form").hidden=true;
-    message("خُضها","انتهت الأسئلة. اعرض اقتراحاتك.");
+    message("خُضها","يمكنك الآن طلب اقتراحك.");
     return;
   }
   askMore();
@@ -633,7 +655,7 @@ function resetChat(){
   $("chat-status").textContent="";
   $("chat-input").value="";
   $("chat-form").hidden=true;
-  $("suggest-button").disabled=false;
+  $("suggest-button").disabled=true;
   if($("stage").value==="university"){
     message("خُضها","ما تخصصك؟");
     for(const [major,label] of Object.entries(majors)){
@@ -680,8 +702,7 @@ async function loadProgress() {
   const guest = window.KhudhaGuestProgress;
   if (!account.email && session && guest.has(session.id)) guest.remember(snapshot);
   const allRecords = account.email ? await get("/api/account/progress") : guest.list();
-  const records = allRecords.some(record => record.tasks.some(item => item.status === "Completed"))
-    ? allRecords.filter(record => record.tasks.length > 0) : [];
+  const records = allRecords.filter(record => record.tasks?.length);
   if (!records.length) {
     status.hidden = true;
     $("empty-journey").hidden = false;

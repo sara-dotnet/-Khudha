@@ -303,7 +303,7 @@ const hints={
 };
 function show(){
   render();
-  if(document.querySelector('#next'))document.querySelector('#next').textContent='إنهاء المهمة وعرض تقدمي';
+  if(document.querySelector('#next'))document.querySelector('#next').textContent='إنهاء المهمة وعرض تَقَدُّمي';
   if(!course)return;
   if(step>=1&&step<=3)parent.record(course,step,'active');
   app.insertAdjacentHTML('beforeend','<aside class="card"><details><summary>مساعد خُضها</summary><p>اختر تلميحًا للمهمة الحالية.</p><button id="hint">أعطني تلميحًا</button> <button id="why">ما المهارة التي أجرّبها؟</button><div id="chat" aria-live="polite"></div></details></aside>');

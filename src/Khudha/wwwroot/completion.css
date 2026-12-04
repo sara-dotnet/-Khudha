@@ -1,0 +1,29 @@
+dialog.completion-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line, #ded4e9);
+  border-radius: 1.5rem;
+  background: var(--surface, Canvas);
+  color: var(--ink, CanvasText);
+  box-shadow: 0 1.5rem 5rem #16092140;
+}
+.completion-dialog::backdrop {
+  background: rgb(25 18 34 / 55%);
+  backdrop-filter: blur(7px);
+}
+.completion-content { padding: clamp(1.5rem, 5vw, 2.75rem); text-align: center; }
+.completion-check {
+  display: inline-grid; place-items: center; width: 3.5rem; height: 3.5rem;
+  background: #eee6f8; color: #63418c; border-radius: 50%; font: bold 1.7rem system-ui;
+}
+.completion-content h2 { margin: 1rem 0 .25rem; font-size: clamp(1.6rem, 4vw, 2rem); }
+#completion-field { font-weight: 650; margin: 0; }
+#completion-message { margin: 1rem 0 1.5rem; line-height: 1.9; }
+.completion-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
+@media(max-width:430px){ .completion-actions { display: grid; } }

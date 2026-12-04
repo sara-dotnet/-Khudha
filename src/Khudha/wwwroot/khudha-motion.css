@@ -26,3 +26,6 @@ html:has(dialog[open]) { overflow: hidden; }
   .khudha-motion-ambient { display: none !important; }
   button:hover, .major-preview:hover, .track-card:hover { transform: none !important; }
 }
+
+html body .site-header .navlinks { column-gap: clamp(18px, 2vw, 36px); }
+@media(max-width:600px){html body .site-header .navlinks { column-gap:clamp(6px, 2vw, 12px); }}

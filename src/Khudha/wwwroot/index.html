@@ -14,7 +14,7 @@
   <script src="/guest-progress.js?v=graphic-2" defer></script>
 <script defer src="/software-lab.js?v=software-1"></script>
 <script defer src="/software-concepts.js?v=concepts-1"></script>
-  <script src="/app.js?v=home-route-1" defer></script>
+  <script src="/app.js?v=completion-1" defer></script>
 <link rel="stylesheet" href="/auth.css?v=5">
 <script src="/auth-dialog.js?v=password-advice-1" defer></script>
 <link rel="stylesheet" href="/home-refinement.css?v=2">
@@ -38,6 +38,8 @@
 <link rel="stylesheet" href="/software-concepts.css?v=concepts-1">
 
 <link rel="stylesheet" href="/journey.css?v=home-transition-1">
+<link rel="stylesheet" href="/projects/projects.css?v=1">
+  <link rel="stylesheet" href="/completion.css?v=1">
 </head>
 <body>
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
@@ -46,7 +48,7 @@
       <nav id="main-navigation" class="navlinks" aria-label="التنقل الرئيسي">
         <a id="home-nav" class="nav-link active" href="/#home">الرئيسية</a>
         <a id="experience-nav" class="nav-link" href="/#my-experience">تجربتي</a>
-        <a id="progress-nav" class="nav-link" href="/progress/">تقدمي</a>
+        <a id="progress-nav" class="nav-link" href="/progress/">تَقَدُّمي</a>
       </nav>
     </div>
     <div class="nav-actions"><button id="auth-open" class="auth-nav" type="button" aria-haspopup="dialog">تسجيل</button><a id="profile-link" class="auth-nav" href="/profile.html" hidden><span class="auth-avatar" aria-hidden="true"></span>صفحتي</a><button id="nav-menu-toggle" class="menu" type="button" aria-label="قائمة التنقل" aria-expanded="false" aria-controls="main-navigation"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
@@ -117,6 +119,14 @@
           <p id="discovery-status" role="status" aria-live="polite"></p><div id="discovery-results"></div>
           <p class="discovery-caption">البداية المقترحة تجربة لاستكشاف اهتمامك، وليست اختبارًا لقدراتك أو قرارًا نهائيًا. تُرسل إجاباتك لخدمة الذكاء الاصطناعي عند طلب تحليلها، وتُحفظ مؤقتًا في علامة التبويب هذه.</p>
         </div>
+      </section>
+
+      <section class="project-entry" aria-labelledby="project-entry-title">
+        <div>
+          <h2 id="project-entry-title">مشروع واحد، أدوار مختلفة</h2>
+          <p>جرّب تخصصين في الموقف نفسه، وقارن بين طريقة العمل في كل دور.</p>
+        </div>
+        <a class="button primary" href="/projects/">اختر مشروعًا <span aria-hidden="true">←</span></a>
       </section>
 
       <section class="how" id="how"><div class="how-head"><div><div class="label">01 / كيف تعمل خُضها؟</div><h2>من الفضول إلى التجربة، في أربع خطوات</h2></div><p>رحلة بسيطة تساعدك على فهم المجال من خلال العمل فيه، لا الاكتفاء بالقراءة عنه.</p></div><div class="timeline"><div class="step"><span class="step-number">01 / 04</span><h3>اختر مرحلتك</h3><p>نكيّف نقطة البداية بحسب مرحلتك التعليمية.</p></div><div class="step"><span class="step-number">02 / 04</span><h3>تعرّف واسأل</h3><p>افهم التخصص، أو قارن مساراته بحسب مرحلتك.</p></div><div class="step"><span class="step-number">03 / 04</span><h3>خُض مهمة عملية</h3><p>جرّب موقفًا عمليًا داخل مساحة عمل مخصصة.</p></div><div class="step"><span class="step-number">04 / 04</span><h3>تعلّم من المراجعة</h3><p>احصل على ملاحظات واضحة وخطواتك التالية.</p></div></div></section>
@@ -267,7 +277,7 @@
           </section>
           <section class="card" id="visual-lab" hidden><div class="lab-input"></div><div class="lab-preview"></div><p role="status"></p></section><section id="submission-card" class="card submission-card"><div class="card-top"><h2>خُض المحاولة</h2><span id="submission-kind" class="muted small">محاولتك كنص</span></div><p id="submission-help" class="muted small">اكتب محاولتك هنا، واستخدم بيانات خيالية.</p><form id="attempt-form" novalidate><label class="sr-only" for="submission">نص محاولتك</label><div id="robot-editor" class="robot-editor"><div id="robot-line-numbers" class="robot-line-numbers" aria-hidden="true"></div><textarea id="submission" aria-describedby="submission-error" maxlength="10000" rows="8" dir="auto" spellcheck="false" placeholder="اكتب محاولتك هنا…" required></textarea></div><p id="submission-error" class="field-error" role="alert" hidden></p><div class="submission-footer"><span id="draft-status" class="muted small">تُحفظ المسودة في هذا المتصفح.</span><button id="review-button" class="button primary" type="submit">راجع محاولتي <span>←</span></button></div></form><div id="saved-status" class="inline-note" hidden></div></section>
           <section id="review-card" class="card review-card" aria-live="polite" hidden><div class="card-top"><h2>مراجعة محاولتك</h2><span id="review-status" class="small-badge"></span></div><p class="muted small">ملاحظات إرشادية وفق معايير المهمة.</p><ol id="criterion-results" class="criterion-results" aria-label="نتيجة كل معيار" hidden></ol><div id="strengths-section"><h3 class="small-heading">ما أنجزته</h3><ul id="strengths" class="feedback-list positive"></ul></div><div id="improvements-section"><h3 class="small-heading">خطوتك للتحسين</h3><ul id="improvements" class="feedback-list"></ul></div><p id="review-hint" class="review-hint"></p></section>
-          <div id="next-card" class="next-card" hidden><div><h3>خطوة أنجزتها، وتجربة تنتظرك</h3><p class="muted small">محاولتك ومراجعتها محفوظتان. واصل على ما تعلمته.</p></div><a class="button secondary" href="/progress/?result=1">عرض تقدمي</a><button id="next-button" class="button primary" type="button">المهمة التالية <span>←</span></button></div>
+          <div id="next-card" class="next-card" hidden><div><h3>خطوة أنجزتها، وتجربة تنتظرك</h3><p class="muted small">محاولتك ومراجعتها محفوظتان. واصل على ما تعلمته.</p></div><a class="button secondary" href="/progress/?result=1">عرض تَقَدُّمي</a><button id="next-button" class="button primary" type="button">المهمة التالية <span>←</span></button></div>
           <section id="course-complete-card" class="card course-complete-card" hidden><p class="eyebrow">أكملت تجربة التعلم</p><h2>خطوات أنجزتها، وفكرة أوضح عن المجال</h2><p class="muted small">راجع نتيجة تجربتك أو ابدأ استكشاف تخصص أو مسار آخر.</p><a class="button primary" href="/progress/?result=1">عرض نتيجة تجربتي</a><button id="finish-experience" class="button secondary" type="button">استكشف تجربة أخرى <span>←</span></button></section>
         </div>
         <aside class="assistant-column"><section id="task-chat" class="card assistant-card" hidden><div class="assistant-heading"><span class="assistant-symbol">✦</span><div><h2>مساعد المهمة</h2><p><span class="status-dot"></span> شرح وتلميح، خطوة بخطوة</p></div></div><div id="messages" class="messages" role="log" aria-label="محادثة مساعد المهمة" aria-live="polite"></div><form id="question-form" novalidate class="question-form"><label class="sr-only" for="question">سؤالك للوكيل</label><textarea id="question" aria-describedby="question-error" rows="2" maxlength="1000" required placeholder="اسأل عن خطوة ما فهمتها…"></textarea><p id="question-error" class="field-error" role="alert" hidden></p><button id="ask-button" class="button secondary" type="submit">أرسل سؤالي <span>←</span></button></form></section><section class="card history-card"><p class="eyebrow">خطوات خضتها</p><ul id="history" class="history"></ul></section></aside>
@@ -314,6 +324,18 @@
     </div>
     <img class="auth-illustration" src="/assets/khudha/career-laptop.jpg" alt="شاب يحمل حاسوبًا محمولًا وتخرج منه رموز تخصصات خُضها">
   </aside>
+  </div>
+</dialog>
+<dialog class="completion-dialog" id="experience-completion" aria-labelledby="completion-title" aria-describedby="completion-message" dir="rtl" lang="ar">
+  <div class="completion-content">
+    <span class="completion-check" aria-hidden="true">✓</span>
+    <h2 id="completion-title">اكتملت تجربتك</h2>
+    <p id="completion-field"></p>
+    <p id="completion-message">أحسنت إتمام المهام. أصبح لديك الآن ما تستند إليه في تحديد ما يناسبك في هذا المجال.</p>
+    <div class="completion-actions">
+      <a class="button primary" href="/progress/?result=1" autofocus>عرض تَقَدُّمي</a>
+      <a class="button secondary" href="/#home" id="completion-home">الصفحة الرئيسية</a>
+    </div>
   </div>
 </dialog>
 </body>

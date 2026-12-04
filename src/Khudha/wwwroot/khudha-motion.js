@@ -3,8 +3,7 @@
   const root = document.documentElement;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const home = document.getElementById('home-view');
-  const nested = 'dialog,textarea,select,[contenteditable="true"],[role="listbox"],[data-lenis-prevent],.messages,.chat-messages,.major-options,.choice-options,.python-output';
-  let vendorPromise, generation = 0, lenis, tick, ticking = false;
+  let vendorPromise, generation = 0;
   let context, ambient, background, backgroundTrigger, intro, heroInView = false;
   let heroInitialized = false, refreshFrame = 0;
   let sharedContext, revealObserver, contentObserver, scanFrame = 0;
@@ -33,7 +32,6 @@
           if (known.has(node) || node.closest('[hidden]')) return;
           known.add(node); revealObserver.observe(node);
         });
-        refresh();
       });
     }
     contentObserver = new MutationObserver(records => {
@@ -59,10 +57,7 @@
   function vendors() {
     return vendorPromise ||= (async () => {
       await load('/vendor/gsap/3.15.1/gsap.min.js');
-      await Promise.all([
-        load('/vendor/gsap/3.15.1/ScrollTrigger.min.js'),
-        load('/vendor/lenis/1.3.30/lenis.min.js')
-      ]);
+      await load('/vendor/gsap/3.15.1/ScrollTrigger.min.js');
       window.gsap.registerPlugin(window.ScrollTrigger);
     })();
   }
@@ -71,19 +66,11 @@
 
   function activity() {
     const pause = blocked();
-    if (lenis) {
-      if (pause) { lenis.stop(); if (ticking) window.gsap.ticker.remove(tick); ticking = false; }
-      else {
-        lenis.start();
-        if (!ticking) { window.gsap.ticker.add(tick); ticking = true; }
-      }
-    }
     if (background) background.paused(pause || !homeVisible() || !heroInView);
   }
   function refresh() {
     cancelAnimationFrame(refreshFrame);
     refreshFrame = requestAnimationFrame(() => {
-      lenis?.resize();
       if (!preference.matches) window.ScrollTrigger?.refresh();
     });
   }
@@ -93,9 +80,6 @@
     revealObserver?.disconnect(); revealObserver = null;
     sharedContext?.revert(); sharedContext = null;
     cancelAnimationFrame(refreshFrame);
-    if (tick && ticking) window.gsap?.ticker.remove(tick);
-    ticking = false;
-    lenis?.destroy(); lenis = null; tick = null;
     backgroundTrigger?.kill(); backgroundTrigger = null;
     background?.kill(); background = null;
     context?.revert(); context = null;
@@ -105,7 +89,7 @@
   }
 
   function hero() {
-    if (!homeVisible() || heroInitialized || preference.matches || !lenis) return;
+    if (!homeVisible() || heroInitialized || preference.matches) return;
     const heading = document.getElementById('feature-heading');
     const image = home.querySelector('.feature-image');
     if (!heading || !image) return;
@@ -166,14 +150,7 @@
       await vendors();
       if (document.fonts) await document.fonts.ready;
       if (generation !== current || preference.matches) return;
-      lenis = new window.Lenis({
-        autoRaf: false, smoothWheel: true, syncTouch: false, lerp: .35, wheelMultiplier: 1,
-        anchors: false, stopInertiaOnNavigate: true,
-        prevent: node => Boolean(node instanceof Element && node.closest(nested))
-      });
-      lenis.on('scroll', window.ScrollTrigger.update);
-      tick = time => lenis?.raf(time * 1000);
-      root.classList.add('khudha-smooth'); root.dataset.khudhaMotion = 'active';
+      root.dataset.khudhaMotion = 'active';
       hero(); sharedMotion(); activity(); refresh();
     } catch {
       if (generation !== current) return;
@@ -184,28 +161,13 @@
 
   function scrollTo(target, options = {}) {
     const immediate = preference.matches || options.behavior === 'instant' || options.behavior === 'auto';
-    if (lenis && !blocked()) {
-      lenis.resize();
-      let destination = typeof target === 'number' ? target : 0;
-      if (target instanceof Element) {
-        const rect = target.getBoundingClientRect();
-        const header = document.querySelector('.khudha-home-header');
-        const margin = Math.max(20, (header?.getBoundingClientRect().bottom || 80) + 16);
-        if (options.block === 'nearest' && rect.top >= margin && rect.bottom <= innerHeight - 16) return;
-        destination = window.scrollY + rect.top - margin;
-        if (options.block === 'nearest' && rect.height < innerHeight - margin - 16 && rect.bottom > innerHeight - 16)
-          destination = window.scrollY + rect.bottom - innerHeight + 16;
-      }
-      lenis.scrollTo(destination, { immediate, duration: .22, lerp: 0, force: true });
-    } else {
-      const behavior = immediate ? 'instant' : 'smooth';
-      if (typeof target === 'number') window.scrollTo({ top: target, behavior });
-      else target?.scrollIntoView({ behavior, block: options.block || 'start' });
-    }
+    const behavior = immediate ? 'instant' : 'smooth';
+    if (typeof target === 'number') window.scrollTo({ top: target, behavior });
+    else target?.scrollIntoView({ behavior, block: options.block || 'start' });
   }
   window.KhudhaMotion = {
     scrollTo, refresh,
-    get enabled() { return Boolean(lenis); },
+    get enabled() { return root.dataset.khudhaMotion === 'active'; },
     get reduced() { return preference.matches; }
   };
   preference.addEventListener('change', configure);
