@@ -38,6 +38,8 @@ public sealed class KhudhaAccounts(IConfiguration configuration)
                                 );
                             IF COL_LENGTH('dbo.KhudhaAccounts','DisplayName') IS NULL
                                 ALTER TABLE dbo.KhudhaAccounts ADD DisplayName nvarchar(60) NULL;
+                            IF COL_LENGTH('dbo.KhudhaAccounts','DiscoveryStateJson') IS NULL
+                                ALTER TABLE dbo.KhudhaAccounts ADD DiscoveryStateJson nvarchar(max) NULL;
                             IF OBJECT_ID('dbo.KhudhaSessionOwners','U') IS NULL
                                 CREATE TABLE dbo.KhudhaSessionOwners (
                                     SessionId uniqueidentifier PRIMARY KEY REFERENCES dbo.Sessions(Id) ON DELETE CASCADE,

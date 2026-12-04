@@ -1,7 +1,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   if (!$('home-discovery')) return;
-  const key = 'khudha.discovery.v1';
+  const savedUrl = '/api/account/discovery';
+  try { sessionStorage.removeItem('khudha.discovery.v1'); } catch {}
   const starters = [
     { question: 'لو كان لديك وقت لتجربة نشاط جديد، فما الأقرب إليك؟', options: ['حل لغز أو تجربة أداة تقنية', 'تنظيم نشاط مع مجموعة', 'رسم فكرة أو إعداد ملصق', 'تخيل مكان وتحسين استخدامه'] },
     { question: 'في مشروع جماعي، أي جزء ترغب في تجربته؟', options: ['البحث عن سبب المشكلة واختبار الحلول', 'ترتيب الخطوات وتوزيع الموارد', 'عرض الفكرة بصريًا وبوضوح', 'رسم تصور للمكان وحركة الناس فيه'] },
@@ -12,17 +13,51 @@
   const names = { 'computer-science': 'علوم الحاسب', 'business-administration': 'إدارة الأعمال', graphic: 'التصميم الجرافيكي', arch: 'العمارة' };
   const fresh = () => ({ excluded: [], answers: [], extra: [], overrides: {}, index: 0, result: null, draftText: '', draftChoice: '' });
   let state = fresh(), busy = false, editing = false;
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(key));
-    if (saved && Array.isArray(saved.answers) && saved.answers.length <= 20 && Array.isArray(saved.extra) && saved.extra.length <= 15 &&
-      saved.answers.every(a => a && typeof a.question === 'string' && a.question.length <= 240 && typeof a.answer === 'string' && a.answer.length <= 800) &&
-      saved.extra.every(q => typeof q === 'string' && q.length <= 240) && Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= saved.answers.length) state = { ...fresh(), ...saved };
-  } catch {}
-  // Preserve prior answers, but discard old multi-choice recommendations.
-  if (state.result?.decision !== 'start' || state.result?.suggestions?.length !== 1) state.result = null;
-  state.excluded = Array.isArray(state.excluded)
-    ? [...new Set(state.excluded.filter(slug => Object.hasOwn(names, slug)))].slice(0, Object.keys(names).length - 1)
-    : [];
+  let accountId = null, loaded = false, saving = false, pendingSave = null;
+  const start = $('discovery-start');
+  const saveNotice = document.createElement('p');
+  saveNotice.setAttribute('role', 'status');
+  const retrySave = document.createElement('button');
+  retrySave.type = 'button';
+  retrySave.className = 'discovery-link';
+  retrySave.textContent = 'إعادة الحفظ';
+  retrySave.addEventListener('click', persist);
+  saveNotice.append('تعذّر حفظ آخر تغييرات الاستكشاف في حسابك. ', retrySave);
+  saveNotice.hidden = true;
+  $('discovery-status').before(saveNotice);
+
+  function restore(saved) {
+    if (!saved || !Array.isArray(saved.answers) || saved.answers.length > 20 ||
+      !Array.isArray(saved.extra) || saved.extra.length > 15 ||
+      !saved.answers.every(a => a && typeof a.question === 'string' && a.question.length <= 240 && typeof a.answer === 'string' && a.answer.length <= 800) ||
+      !saved.extra.every(q => typeof q === 'string' && q.length <= 240) ||
+      !Number.isInteger(saved.index) || saved.index < 0 || saved.index > saved.answers.length) return;
+
+    state = { ...fresh(), ...saved };
+    if (state.result?.decision !== 'start' || state.result?.suggestions?.length !== 1) state.result = null;
+    state.excluded = Array.isArray(state.excluded)
+      ? [...new Set(state.excluded.filter(slug => Object.hasOwn(names, slug)))].slice(0, Object.keys(names).length - 1)
+      : [];
+  }
+
+  async function load() {
+    start.disabled = true;
+    try {
+      const response = await fetch(savedUrl, { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const saved = await response.json();
+      accountId = saved.accountId;
+      if (accountId) restore(saved.state);
+      loaded = true;
+      render();
+      return true;
+    } catch {
+      start.textContent = 'تعذّر تحميل الاستكشاف، أعد المحاولة';
+      return false;
+    } finally {
+      start.disabled = false;
+    }
+  }
   function restart(excluded = []) {
     state = { ...fresh(), excluded };
     editing = false;
@@ -30,7 +65,33 @@
     persist(); render(); focusQuestion();
   }
   const questions = () => [...starters.map((q, i) => typeof state.overrides?.[i] === 'string' && state.overrides[i].length <= 240 ? { question: state.overrides[i], options: [] } : q), ...state.extra.map(question => ({ question, options: [] }))];
-  function persist() { try { sessionStorage.setItem(key, JSON.stringify(state)); } catch {} }
+  function persist() {
+    if (!accountId) return;
+    pendingSave = JSON.stringify({ accountId, state });
+    if (!saving) void save();
+  }
+
+  async function save() {
+    saving = true;
+    try {
+      while (pendingSave !== null) {
+        const body = pendingSave;
+        pendingSave = null;
+        const response = await fetch(savedUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Khudha-Request': 'account' },
+          body,
+          keepalive: new Blob([body]).size <= 60_000
+        });
+        if (!response.ok) throw new Error();
+      }
+      saveNotice.hidden = true;
+    } catch {
+      saveNotice.hidden = false;
+    } finally {
+      saving = false;
+    }
+  }
   function element(tag, text, cls) { const node = document.createElement(tag); if (text) node.textContent = text; if (cls) node.className = cls; return node; }
   function status(text = '') { $('discovery-status').textContent = text; }
   function focusStep(node) {
@@ -83,7 +144,7 @@
     const list = questions(), q = list[state.index];
     const showQuestion = !!q && state.index < 20 && (!state.result || editing);
     $('discovery-count').textContent = 'الأسئلة ' + state.answers.length + ' من 20';
-    $('discovery-start').textContent = state.result?.decision === 'start' ? 'عرض اقتراحي' : state.answers.length ? 'متابعة استكشاف البداية' : 'ساعدني على اختيار البداية ←';
+    start.textContent = state.result?.decision === 'start' ? 'عرض اقتراحي' : state.answers.length ? 'متابعة استكشاف البداية' : 'ساعدني على اختيار البداية ←';
     $('discovery-question-area').hidden = !showQuestion;
     const finished = state.result?.decision === 'start' && !editing;
     $('discovery-start').hidden = !$('discovery-workspace').hidden;
@@ -147,7 +208,13 @@
       else focusStep($('discovery-results').querySelector('h3'));
     }
   }
-  $('discovery-start').onclick = () => { $('discovery-workspace').hidden = false; $('discovery-start').setAttribute('aria-expanded', 'true'); render(); if (!$('discovery-question-area').hidden) focusQuestion(); };
+  start.onclick = async () => {
+    if (!loaded && !await load()) return;
+    $('discovery-workspace').hidden = false;
+    start.setAttribute('aria-expanded', 'true');
+    render();
+    if (!$('discovery-question-area').hidden) focusQuestion();
+  };
   $('discovery-form').onsubmit = event => {
     event.preventDefault(); if (busy) return;
     const adaptive = state.index >= starters.length || !!state.overrides?.[state.index];
@@ -166,9 +233,11 @@
     else analyze('question');
   };
   $('discovery-form').addEventListener('input', () => { const value = draft(); state.draftText = value.text; state.draftChoice = value.choice; persist(); });
-  if (state.result?.decision === 'start') {
-    $('discovery-workspace').hidden = false;
-    $('discovery-start').setAttribute('aria-expanded', 'true');
-  }
-  render();
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) $('home-discovery').hidden = true;
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
+  void load();
 })();

@@ -8,7 +8,7 @@
   const drawer = document.createElement('dialog');
   drawer.id = 'phone-menu';
   drawer.setAttribute('aria-label', 'قائمة التنقل');
-  drawer.innerHTML = '<button class="phone-close" aria-label="إغلاق القائمة">×</button><a class="phone-account"><span class="phone-avatar"></span><strong></strong></a><nav aria-label="التنقل الرئيسي"></nav>';
+  drawer.innerHTML = '<button class="phone-close" aria-label="إغلاق القائمة">×</button><a class="phone-account"><span class="phone-avatar"></span><strong></strong></a><nav aria-label="التنقل الرئيسي"></nav><nav aria-label="استكشاف خُضها"><a href="/#start-section">استكشف التخصصات</a><a href="/#how">كيف تعمل المنصة</a></nav>';
   const nav = drawer.querySelector('nav');
   const account = drawer.querySelector('.phone-account');
   function open() {
@@ -44,10 +44,13 @@
       event.preventDefault(); login.click();
     }
   };
+  for (const shortcut of drawer.querySelectorAll('nav + nav a')) {
+    shortcut.addEventListener('click', () => drawer.close());
+  }
   drawer.querySelector('button').onclick = () => drawer.close();
   drawer.onclick = e => {
     const r = drawer.getBoundingClientRect();
-    if (e.target === drawer && (e.clientX < r.left || e.clientX > r.right)) drawer.close();
+    if (e.target === drawer && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) drawer.close();
   };
   bar.querySelector('button').onclick = open;
   bar.querySelector('a').onclick = event => {

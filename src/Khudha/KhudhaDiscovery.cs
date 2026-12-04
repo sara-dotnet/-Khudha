@@ -1,5 +1,8 @@
+using System.Data;
 using System.Text.Json;
+using Microsoft.Data.SqlClient;
 
+public sealed record DiscoverySave(Guid AccountId, JsonElement State);
 public sealed record DiscoveryAnswer(string Question, string Answer);
 public sealed record DiscoveryInput(string Mode, DiscoveryAnswer[] Answers, string[]? ExcludedSlugs = null);
 public sealed record DiscoverySuggestion(string Slug, string Reason, string Next);
@@ -9,6 +12,45 @@ public static class KhudhaDiscoveryEndpoints
 {
     public static void MapKhudhaDiscovery(this WebApplication app)
     {
+        var saved = app.MapGroup("/api/account/discovery").AddEndpointFilter(async (invocation, next) =>
+        {
+            invocation.HttpContext.Response.Headers.CacheControl = "no-store";
+            return await next(invocation);
+        });
+
+        saved.MapGet("", async Task<IResult> (HttpContext http, KhudhaAccounts accounts) =>
+        {
+            if (KhudhaAccounts.UserId(http) is not Guid id)
+                return Results.Ok(new { accountId = (Guid?)null, state = (JsonElement?)null });
+
+            var ct = http.RequestAborted;
+            await using var connection = await accounts.OpenAsync(ct);
+            await using var command = new SqlCommand(
+                "SELECT DiscoveryStateJson FROM dbo.KhudhaAccounts WHERE Id=@id;", connection);
+            command.Parameters.AddWithValue("@id", id);
+            var json = await command.ExecuteScalarAsync(ct) as string;
+            var state = json is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(json);
+            return Results.Ok(new { accountId = id, state });
+        });
+
+        saved.MapPost("", async Task<IResult> (DiscoverySave input, HttpContext http, KhudhaAccounts accounts) =>
+        {
+            if (KhudhaAccounts.UserId(http) is not Guid id) return Results.Unauthorized();
+            if (http.Request.Headers["X-Khudha-Request"] != "account") return Results.BadRequest();
+            if (input.AccountId != id) return Results.Conflict();
+            if (input.State.ValueKind != JsonValueKind.Object) return Results.BadRequest();
+            var json = input.State.GetRawText();
+            if (json.Length > 96_000) return Results.BadRequest();
+
+            var ct = http.RequestAborted;
+            await using var connection = await accounts.OpenAsync(ct);
+            await using var command = new SqlCommand(
+                "UPDATE dbo.KhudhaAccounts SET DiscoveryStateJson=@state WHERE Id=@id;", connection);
+            command.Parameters.AddWithValue("@id", id);
+            command.Parameters.Add("@state", SqlDbType.NVarChar, -1).Value = json;
+            return await command.ExecuteNonQueryAsync(ct) == 1 ? Results.NoContent() : Results.Unauthorized();
+        });
+
         app.MapPost("/api/discovery", async Task<IResult> (DiscoveryInput input,
             HttpContext http, KhudhaAi ai, KhudhaCatalog catalog, ILogger<KhudhaAi> logger) =>
         {
