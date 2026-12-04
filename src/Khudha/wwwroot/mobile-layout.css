@@ -1,0 +1,33 @@
+@media (max-width:700px) {
+  html body .phone-replaced {display:none!important}
+  .phone-bar {position:sticky;top:0;z-index:90;display:flex;direction:rtl;align-items:center;justify-content:space-between;height:54px;padding:0 max(12px,env(safe-area-inset-right));background:var(--paper,#fff);color:var(--ink,#251f30);box-shadow:0 1px 0 #85739833;font-weight:600}
+  .phone-bar :is(button,a), #phone-menu .phone-close {display:grid;place-items:center;width:44px;height:44px;border:0;background:transparent;color:inherit;border-radius:12px;cursor:pointer}
+  .phone-bar svg {width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+  html body #phone-menu {direction:rtl;position:fixed;inset:0 0 0 auto;margin:0;box-sizing:border-box;width:min(82vw,320px);height:100dvh;max-width:none;max-height:none;padding:24px 20px;border:0;background:var(--paper,#fff);color:var(--ink,#251f30);border-radius:20px 0 0 20px;overflow:auto}
+  #phone-menu::backdrop {background:#21162e80}
+  body:has(#phone-menu[open]) {overflow:hidden}
+  #phone-menu .phone-close {margin-inline-start:auto;font-size:24px}
+  #phone-menu .phone-account {display:flex;align-items:center;gap:14px;padding-block:16px 25px;border-bottom:1px solid #9684aa44;text-decoration:none;color:inherit}
+  .phone-avatar {display:grid;place-items:center;overflow:hidden;border-radius:50%;width:50px;height:50px;background:#ebe3f6;color:#68459f;font-size:20px}
+  .phone-avatar img {width:100%;height:100%;object-fit:cover}
+  #phone-menu nav {display:grid;gap:6px;margin-top:18px}
+  #phone-menu nav :is(a,button) {display:block;text-align:start;padding:12px 15px;background:transparent;color:inherit;font:inherit;text-decoration:none;border:0;border-radius:10px}
+  #phone-menu nav [aria-current] {background:#7854ab20}
+  html body #home-view:not([hidden]) .feature-hero {grid-template-areas:"image" "title" "body" "actions" "stats";grid-template-rows:auto auto auto auto auto;min-height:calc(100svh - 54px);align-content:center;padding:0 18px 34px;row-gap:15px;background:#412951}
+  html body #home-view .feature-hero .feature-image {width:calc(100% + 36px);height:clamp(200px,34svh,340px);margin:0 0 -22px;mask-image:linear-gradient(#000 65%,transparent);overflow:hidden}
+  html body #home-view .feature-hero .feature-image img {width:100%;height:100%;object-fit:cover;object-position:center 42%}
+  html body #home-view .feature-hero #feature-heading {position:relative;font-size:clamp(25px,6.3vw,33px)!important}
+  html body #home-view .feature-hero .feature-stats {margin-block-start:8px}
+  html body:has(#progress-status) #empty-journey:not([hidden]) {box-sizing:border-box;width:min(440px,calc(100% - 32px));margin:30px auto;padding:32px 20px;min-height:clamp(250px,48svh,390px);justify-self:center;justify-items:center}
+  html body #auth-dialog {box-sizing:border-box;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 24px);margin:auto}
+  html body #auth-dialog .auth-inner {padding:24px clamp(20px,6vw,30px);text-align:start}
+  html body #auth-dialog #auth-title {margin-block:16px 4px;font-size:22px!important}
+  html body #auth-dialog #auth-intro {font-size:13px!important;line-height:1.7}
+  html body #auth-dialog #auth-form {display:grid;gap:16px;margin:22px 0 16px}
+  html body #auth-dialog #auth-form label:not([hidden]) {display:grid;gap:7px;font-size:13px!important}
+  html body #auth-dialog #auth-form input {box-sizing:border-box;width:100%;min-height:46px;font-size:16px!important}
+  html body #auth-dialog .auth-switch {display:flex;align-items:center;justify-content:center;gap:6px;padding-top:10px}
+  html body #auth-dialog .auth-guest {display:block;margin:0 auto}
+  html body:has(.phone-bar) :is(.projects-main,.profile-layout,main.wrap) {min-width:0}
+  html body:has(.phone-bar) :is(input,select,textarea,figure) {max-inline-size:100%;box-sizing:border-box}
+}
