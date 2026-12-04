@@ -10,23 +10,34 @@
   <script src="/detective-lab.js?v=detective-lab-1" defer></script>
   <script src="/python-intro.js?v=python-intro-1" defer></script>
   <link rel="stylesheet" href="/visual-lab.css?v=poster-1"><script defer src="/visual-lab.js?v=poster-1"></script>
-  <link rel="stylesheet" href="/curriculum.css?v=high-2"><link rel="stylesheet" href="/architecture-lab.css?v=arch-refine-3"><script defer src="/architecture-lab.js?v=alexandria-1"></script><link rel="stylesheet" href="/graphic-lab.css?v=graphic-2"><script defer src="/graphic-lab.js?v=feedback-4"></script><script defer src="/curriculum-data.js?v=room-fixed-sizes-6"></script><script defer src="/curriculum.js?v=alexandria-1"></script>
+  <link rel="stylesheet" href="/curriculum.css?v=high-2"><link rel="stylesheet" href="/architecture-lab.css?v=arch-refine-3"><script defer src="/architecture-lab.js?v=alexandria-1"></script><link rel="stylesheet" href="/graphic-lab.css?v=graphic-2"><script defer src="/graphic-lab.js?v=feedback-4"></script><script defer src="/curriculum-data.js?v=concepts-1"></script><script defer src="/curriculum.js?v=concepts-1"></script>
   <script src="/guest-progress.js?v=graphic-2" defer></script>
-  <script src="/app.js?v=native-scroll-4" defer></script>
+<script defer src="/software-lab.js?v=software-1"></script>
+<script defer src="/software-concepts.js?v=concepts-1"></script>
+  <script src="/app.js?v=home-route-1" defer></script>
 <link rel="stylesheet" href="/auth.css?v=5">
 <script src="/auth-dialog.js?v=password-advice-1" defer></script>
 <link rel="stylesheet" href="/home-refinement.css?v=2">
 <link rel="stylesheet" href="/home-feature.css?v=4">
 <link rel="stylesheet" href="/theme.css?v=profile-polish-2">
 <script src="/theme.js?v=graphic-2"></script>
-<link rel="stylesheet" href="/spacing.css?v=spacing-1">
+<link rel="stylesheet" href="/spacing.css?v=journey-1">
 <style>.criterion-result p{white-space:pre-line}</style><link rel="preload" href="/assets/fonts/Alexandria-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/typography.css?v=alexandria-1">
 <link rel="stylesheet" href="/platform-polish.css?v=polish-2">
 <script defer src="/account-confirmation.js?v=polish-2"></script>
-<link rel="stylesheet" href="/khudha-motion.css?v=native-scroll-4">
-<link rel="stylesheet" href="/platform-type.css?v=native-scroll-4">
-<script defer src="/khudha-motion.js?v=native-scroll-4"></script>
+<link rel="stylesheet" href="/vendor/lenis/1.3.30/lenis.css">
+<link rel="stylesheet" href="/khudha-motion.css?v=quick-smooth-5">
+<link rel="stylesheet" href="/platform-type.css?v=quick-smooth-5">
+<script defer src="/khudha-motion.js?v=journey-1"></script>
+<link rel="stylesheet" href="/discovery.css?v=discovery-focus-2">
+<script defer src="/discovery.js?v=journey-1"></script>
+<link rel="stylesheet" href="/software-lab.css?v=software-1">
+
+<link rel="stylesheet" href="/task-tables.css?v=concepts-1">
+<link rel="stylesheet" href="/software-concepts.css?v=concepts-1">
+
+<link rel="stylesheet" href="/journey.css?v=home-transition-1">
 </head>
 <body>
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
@@ -35,7 +46,7 @@
       <nav id="main-navigation" class="navlinks" aria-label="التنقل الرئيسي">
         <a id="home-nav" class="nav-link active" href="/#home">الرئيسية</a>
         <a id="experience-nav" class="nav-link" href="/#my-experience">تجربتي</a>
-        <a id="progress-nav" class="nav-link" href="/progress/">تقدم</a>
+        <a id="progress-nav" class="nav-link" href="/progress/">تقدمي</a>
       </nav>
     </div>
     <div class="nav-actions"><button id="auth-open" class="auth-nav" type="button" aria-haspopup="dialog">تسجيل</button><a id="profile-link" class="auth-nav" href="/profile.html" hidden><span class="auth-avatar" aria-hidden="true"></span>صفحتي</a><button id="nav-menu-toggle" class="menu" type="button" aria-label="قائمة التنقل" aria-expanded="false" aria-controls="main-navigation"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
@@ -49,9 +60,9 @@
     <img src="/assets/khudha/home-workbench.jpg" alt="طالبان يستكشفان البرمجة والتصميم والعمارة من خلال مشروع عملي">
   </div>
   <div class="feature-panel">
-    <svg class="feature-curve" viewBox="0 0 1200 92" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 0 C205 -1 316 8 463 37 C638 73 797 94 1200 75 L1200 92 H0 Z" fill="currentColor"/></svg>
+
     <div class="feature-copy">
-      <h1 id="feature-heading">لا تختر مستقبلك<br>من وصفه. <em>خُضه.</em></h1>
+      <h1 id="feature-heading"><span class="headline-line">لا تختر مستقبلك</span> <span class="headline-line">من وصفه. <em>خُضه.</em></span></h1>
       <p>اكتشف التخصصات والمسارات المهنية من الداخل، عبر مهام عملية تشبه العمل الحقيقي ومساعد ذكي يرافقك خطوة بخطوة.</p>
       <div class="feature-actions"><a class="btn" href="#start-section">ابدأ تجربتك <span aria-hidden="true">←</span></a><a class="btn white" href="#how">كيف تعمل المنصة</a></div>
     </div>
@@ -63,34 +74,49 @@
   </div>
 </section>
 
-            <div id="resume-banner" class="resume-banner" hidden><div><strong>تجربتك بانتظارك</strong><p id="resume-description"></p></div><button id="resume-button" type="button" class="button secondary">متابعة التجربة <span>←</span></button></div>
+      <div class="home-start-band">
+        <div id="resume-banner" class="resume-banner" hidden><div><strong>تجربتك بانتظارك</strong><p id="resume-description"></p></div><button id="resume-button" type="button" class="button secondary">متابعة التجربة <span>←</span></button></div>
 
-            <section id="start-section" class="start-section" aria-labelledby="start-heading">
-        <div><p class="eyebrow">خطوتك الأولى</p><h2 id="start-heading">اختر التخصص أو المسار اللي ودّك تستكشفه</h2><p class="muted">تعرّف على المجال، واسأل وكيلك، ثم خُض التجربة بنفسك.</p></div>
-        <form id="start-form" novalidate class="start-form">
-          <div class="field">
-            <label id="stage-heading" for="stage-trigger">مرحلتك الدراسية</label>
-            <div id="stage-combobox" class="choice-combobox">
-              <input id="stage" type="hidden" value="">
-              <button id="stage-trigger" class="choice-trigger" type="button" role="combobox" aria-labelledby="stage-heading stage-label" aria-haspopup="listbox" aria-expanded="false" aria-controls="stage-options" aria-required="true" aria-describedby="stage-error" data-placeholder="true">
-                <span id="stage-label">اختر مرحلتك</span><span class="choice-chevron" aria-hidden="true">⌄</span>
-              </button>
-              <div id="stage-options" class="choice-options" role="listbox" aria-labelledby="stage-heading" hidden></div>
+        <section id="start-section" class="start-section" aria-labelledby="start-heading">
+          <div><p class="eyebrow">خطوتك الأولى</p><h2 id="start-heading">أي تخصص أو مسار تودّ استكشافه؟</h2><p class="muted">تعرّف على المجال، واسأل وكيلك، ثم خُض التجربة بنفسك.</p></div>
+          <form id="start-form" novalidate class="start-form">
+            <div class="field">
+              <label id="stage-heading" for="stage-trigger">مرحلتك الدراسية</label>
+              <div id="stage-combobox" class="choice-combobox">
+                <input id="stage" type="hidden" value="">
+                <button id="stage-trigger" class="choice-trigger" type="button" role="combobox" aria-labelledby="stage-heading stage-label" aria-haspopup="listbox" aria-expanded="false" aria-controls="stage-options" aria-required="true" aria-describedby="stage-error" data-placeholder="true">
+                  <span id="stage-label">اختر مرحلتك</span><span class="choice-chevron" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="m4 7 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </button>
+                <div id="stage-options" class="choice-options" role="listbox" aria-labelledby="stage-heading" hidden></div>
+              </div>
+              <p id="stage-error" class="field-error" role="alert" hidden></p>
             </div>
-            <p id="stage-error" class="field-error" role="alert" hidden></p>
-          </div>
-          <div class="field">
-            <label id="major-label" for="major-input">التخصص</label>
-            <div id="major-combobox" class="major-combobox choice-combobox">
-              <input id="major-input" class="major-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="major-options" aria-describedby="major-help major-input-error" autocomplete="off" spellcheck="false" maxlength="120" required disabled placeholder="اختر مرحلتك أولاً">
-              <button id="major-toggle" class="major-toggle" type="button" aria-label="عرض اقتراحات التخصصات" aria-controls="major-options" aria-expanded="false" disabled><span aria-hidden="true">⌄</span></button>
-              <div id="major-options" class="major-options choice-options" role="listbox" aria-label="اقتراحات التخصصات" hidden></div>
+            <div class="field">
+              <label id="major-label" for="major-input">التخصص</label>
+              <div id="major-combobox" class="major-combobox choice-combobox">
+                <input id="major-input" class="major-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="major-options" aria-describedby="major-help major-input-error" autocomplete="off" spellcheck="false" maxlength="120" required disabled placeholder="اختر مرحلتك أولاً">
+                <button id="major-toggle" class="major-toggle" type="button" aria-label="عرض اقتراحات التخصصات" aria-controls="major-options" aria-expanded="false" disabled><span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="m4 7 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+                <div id="major-options" class="major-options choice-options" role="listbox" aria-label="اقتراحات التخصصات" hidden></div>
+              </div>
+              <p id="major-input-error" class="field-error" role="alert" hidden></p>
+              <span id="major-help" class="sr-only">افتح القائمة لعرض التخصصات المتاحة، أو اكتب للبحث. استخدم السهمين للتنقل وEnter للاختيار.</span>
             </div>
-            <p id="major-input-error" class="field-error" role="alert" hidden></p>
-            <span id="major-help" class="sr-only">افتح القائمة لعرض التخصصات المتاحة، أو اكتب للبحث. استخدم السهمين للتنقل وEnter للاختيار.</span>
+            <button class="button primary" id="start-button" type="submit">ابدأ الاستكشاف <span>←</span></button>
+          </form>
+        </section>
+      </div>
+
+      <section id="home-discovery" class="discovery-section" aria-labelledby="discovery-title">
+        <div class="discovery-intro"><span class="eyebrow">بداية لطلاب الثانوية</span><h2 id="discovery-title">لم تقرر من أين تبدأ؟</h2><p>ابدأ بخمسة أسئلة قصيرة عن الأنشطة التي تثير اهتمامك، وحدّد تخصصًا تبدأ بتجربته.</p><button id="discovery-start" class="button primary" type="button" aria-expanded="false" aria-controls="discovery-workspace">ساعدني على اختيار البداية <span aria-hidden="true">←</span></button><p class="discovery-caption">لا تحتاج إلى معرفة ميولك مسبقًا.</p></div>
+        <div id="discovery-workspace" hidden>
+          <div class="discovery-toolbar"><span id="discovery-count" class="small"></span><button id="discovery-reset" class="discovery-link" type="button">ابدأ من جديد</button></div>
+          <div id="discovery-question-area"><h3 id="discovery-question" tabindex="-1"></h3><p class="discovery-caption">اختر الأقرب إليك أو اكتب إجابتك. لا توجد إجابة صحيحة أو خاطئة.</p>
+            <form id="discovery-form"><fieldset id="discovery-options"><legend class="sr-only">إجابتك</legend></fieldset><label for="discovery-answer">إجابة بكلماتك <span class="small">(اختياري)</span></label><textarea id="discovery-answer" rows="2" maxlength="800" placeholder="يمكنك توضيح اختيارك أو ذكر مثال."></textarea><div class="discovery-actions"><button id="discovery-back" class="button secondary" type="button">السابق</button><button id="discovery-next" class="button primary" type="submit">التالي</button></div></form>
           </div>
-          <button class="button primary" id="start-button" type="submit">ابدأ الاستكشاف <span>←</span></button>
-        </form>
+          <div id="discovery-analysis-actions" class="discovery-actions"><button id="discovery-recommend" class="button primary" type="button">حدّد بدايتي المقترحة</button><button id="discovery-more" class="button secondary" type="button">اسألني أكثر</button><button id="discovery-edit" class="discovery-link" type="button">مراجعة إجاباتي</button></div>
+          <p id="discovery-status" role="status" aria-live="polite"></p><div id="discovery-results"></div>
+          <p class="discovery-caption">البداية المقترحة تجربة لاستكشاف اهتمامك، وليست اختبارًا لقدراتك أو قرارًا نهائيًا. تُرسل إجاباتك لخدمة الذكاء الاصطناعي عند طلب تحليلها، وتُحفظ مؤقتًا في علامة التبويب هذه.</p>
+        </div>
       </section>
 
       <section class="how" id="how"><div class="how-head"><div><div class="label">01 / كيف تعمل خُضها؟</div><h2>من الفضول إلى التجربة، في أربع خطوات</h2></div><p>رحلة بسيطة تساعدك على فهم المجال من خلال العمل فيه، لا الاكتفاء بالقراءة عنه.</p></div><div class="timeline"><div class="step"><span class="step-number">01 / 04</span><h3>اختر مرحلتك</h3><p>نكيّف نقطة البداية بحسب مرحلتك التعليمية.</p></div><div class="step"><span class="step-number">02 / 04</span><h3>تعرّف واسأل</h3><p>افهم التخصص، أو قارن مساراته بحسب مرحلتك.</p></div><div class="step"><span class="step-number">03 / 04</span><h3>خُض مهمة عملية</h3><p>جرّب موقفًا عمليًا داخل مساحة عمل مخصصة.</p></div><div class="step"><span class="step-number">04 / 04</span><h3>تعلّم من المراجعة</h3><p>احصل على ملاحظات واضحة وخطواتك التالية.</p></div></div></section>
@@ -180,7 +206,7 @@
 
       <div id="workspace" class="workspace" hidden>
         <div class="task-column">
-          <section class="card task-card"><div class="card-top"><span id="task-number" class="eyebrow"></span><span id="task-source" class="small-badge"></span></div><h2 id="task-title"></h2><div id="fallback-note" class="inline-note" hidden>تعذّر تجهيز التلميح الذكي، فظهر تلميح المهمة المحضّر. تُراجع محاولتك وفق المعايير نفسها.</div><ol id="instructions" class="instructions"></ol><div class="deliverable"><span>المطلوب تسليمه</span><p id="deliverable"></p></div><h3 class="small-heading">متى تكتمل المهمة؟</h3><ul id="criteria" class="criteria"></ul><details class="starter-hint"><summary>تلميح يساعدك على البداية</summary><p id="starter-hint"></p></details></section>
+          <section class="card task-card"><div class="card-top"><span id="task-number" class="eyebrow"></span><span id="task-source" class="small-badge"></span></div><h2 id="task-title"></h2><div id="fallback-note" class="inline-note" hidden>تعذّر تجهيز التلميح الذكي، فظهر تلميح المهمة المحضّر. تُراجع محاولتك وفق المعايير نفسها.</div><ol id="instructions" class="instructions"></ol><div class="deliverable"><span>المطلوب تسليمه</span><p id="deliverable"></p></div><h3 class="small-heading">متى تكتمل المهمة؟</h3><ul id="criteria" class="criteria"></ul><details class="starter-hint"><summary>اطلب تلميحًا</summary><p id="starter-hint"></p></details></section>
           <section id="detective-lab" class="card detective-lab" aria-labelledby="detective-heading" hidden>
             <div class="card-top detective-top"><div><p class="eyebrow">مختبر التحقيق الرقمي / الحالة CS-02</p><h2 id="detective-heading">هل هذه الرسالة موثوقة؟</h2></div><span class="small-badge">محاكاة تعليمية آمنة</span></div>
             <p class="detective-intro">أنت محلل أمن رقمي مبتدئ. وصلتك رسالة تدّعي أنها من بوابة المنح الطلابية. مهمتك فحص القرائن ثم كتابة قرار مبرّر؛ لا توجد روابط فعّالة ولا يُطلب منك إدخال بيانات شخصية.</p>

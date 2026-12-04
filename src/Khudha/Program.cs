@@ -38,6 +38,12 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
+    options.AddPolicy("software-lab", h => RateLimitPartition.GetFixedWindowLimiter(
+        h.Connection.RemoteIpAddress?.ToString() ?? "", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("discovery", h => RateLimitPartition.GetFixedWindowLimiter(
+        h.Connection.RemoteIpAddress?.ToString() ?? "", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 6, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("account", h => RateLimitPartition.GetFixedWindowLimiter(
         h.Connection.RemoteIpAddress?.ToString() ?? "", _ => new FixedWindowRateLimiterOptions
         { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -73,6 +79,8 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.MapKhudhaProfile();
+app.MapKhudhaDiscovery();
+app.MapSoftwareLab();
 var accounts = app.MapGroup("/api/account").AddEndpointFilter(async (invocation, next) =>
 {
     invocation.HttpContext.Response.Headers.CacheControl = "no-store";

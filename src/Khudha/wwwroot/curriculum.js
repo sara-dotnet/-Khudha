@@ -66,14 +66,6 @@ window.KhudhaStudio = (() => {
       const row=add(list,'span');add(row,'b',key+' '); for(const s of [].concat(value))add(row,'span',s);
     });
   }
-  const responses = {
-    'business-foundations':[['مرور الطلاب يساعد الكشك وقت المحاضرات. فكّر في الطلب أثناء الإجازة.','المحل قريب من السكان. فكّر في عدد المارة الذين يحتاجون الملابس.','التوصيل يوفر مشوارًا. فكّر في كلفة السائق وقت الازدحام.'],['قد يزيد دخل الكوب ويقل عدد المشترين.','قد تنخفض الخسارة. راقب أثر الخفض على الجودة.','قد تبيع أكوابًا أكثر. احسب ما يبقى من سعر الكوب بعد الخصم.']],
-    'web-development':[['التنبيه يسبق الموعد بـ 10 دقائق.','هذا وقت بدء الموعد.','هذا الوقت يأتي بعد الموعد.']],
-    'data-analysis':[['الزيارة A15 تظهر مرة واحدة.','يتكرر المعرّف A12 والساعة نفسها في الصف 1.','الزيارة A21 لها معرّف مختلف.']],
-    operations:[['تستقبل المحطة 30 طلبًا كل ساعة. قارنها بالتحضير.','تستطيع المحطة تجهيز 12 طلبًا فقط، فتتجمع الطلبات قبلها.','يمكن تسليم 24 طلبًا، لكن التحضير يوفر 12 فقط.']],
-    urban:[['يتطلب العبور هنا الالتفاف عن طريق المدرسة.','هذا المعبر يصل المدرسة بالمحطة مباشرة.','المعبر يخدم الحديقة ويتطلب التفافًا من المدرسة.']],
-    interiors:[null,['يمكن طي المكتب بعد العمل. اترك مكانًا لحركة الكرسي عند فتحه.','يستفيد المكتب من الضوء. افحص موضع السرير عند سحب الكرسي.','تجمع الوظيفتين رأسيًا. احسب مساحة السلم وارتفاع السقف.']]
-  };
   const posters=['13399u','13397u','3b48750u'];
   function art(parent,kind,i) {
     if(kind==='posters') {const img=add(parent,'img');img.src='/assets/studio/'+posters[i]+'.jpg';img.alt=['نافورة ماء ترتفع فوق أشجار يلوستون','منظر طبقي لوادي غراند كانيون','ملصق ترحيبي بولاية مونتانا'][i];return;}
@@ -82,7 +74,11 @@ window.KhudhaStudio = (() => {
     if(kind==='apps') {const s=add(parent,'span',null,'app-sample');add(s,'strong','طلبك · 24 ريال');
       (i?['تأكيد الطلب','تعديل']:['عروض اليوم','إضافة صنف','النقاط','تأكيد الطلب']).forEach((x,n)=>add(s,'span',x,i&&!n?'action':''));}
   }
-  function table(host,rows) {const t=add(host,'table');rows.forEach((row,i)=>{const tr=add(t,'tr');row.forEach(v=>add(tr,i?'td':'th',v));});}
+  function table(host,rows) {
+    const wrapper=add(host,'div',null,'studio-table-scroll'),t=add(wrapper,'table',null,'studio-data-table');
+    const header=add(add(t,'thead'),'tr');rows[0].forEach(v=>{const th=add(header,'th',v);th.scope='col';});
+    const body=add(t,'tbody');rows.slice(1).forEach(row=>{const tr=add(body,'tr');row.forEach(v=>{const td=add(tr,'td');const text=add(td,'bdi',String(v));text.dir=/^[A-Za-z0-9:.,× −-]+$/.test(String(v))?'ltr':'auto';});});
+  }
   const locations=['أ','ب','ج','د'];
   function board(group,type,value,change) {
     const plaza=type==='plaza', pieces=plaza?['مقعد','مظلة','لوحة إرشاد']:['سرير','مكتب','خزانة'];
@@ -127,7 +123,7 @@ window.KhudhaStudio = (() => {
     return (time<0?'اليوم السابق · ':'')+[Math.floor((time+1440)%1440/60),(time+1440)%60].map(x=>String(x).padStart(2,'0')).join(':');}
   function design(group,mode,initial,saveDesign,detailedRoom=false,advancedCover=false,recordTest=()=>{}){
     const room=mode==='غرفة',ui=mode==='شاشتان';
-    const cover=mode==='غلاف';
+    const cover=mode==='غلاف',ad=mode==='إعلان';
     const labels=cover?['الصورة','أسرار الحديقة','حكايات من عالم النبات','زخرفة','نور سالم','الطبعة الأولى 2026']:room?['سرير','مكتب','خزانة','باب','نافذة']:ui?['الرئيسية','عرض الطلب','تفاصيل الطلب','تأكيد الطلب']:['الصورة','عنوان التصميم','تفاصيل','شكل'];
     const oldLayout=Array.isArray(initial)&&initial.length===labels.length;
     const width=440, height=cover?580:300, scale=2;
@@ -175,7 +171,14 @@ window.KhudhaStudio = (() => {
     const sel=dropdown('العنصر',labels.map((name,i)=>[String(i),name]),'0',value=>{active=Number(value);sync();});
     const ctx=canvas.getContext('2d');
     ctx.scale(scale,scale);
-    const photo=new Image();photo.onload=paint;photo.src='/assets/khudha/flower.jpg';
+    const photo=new Image();photo.onload=()=>{if(!canvas.isConnected)return;paint();if(ad)saveDesign(parts,canvas.toDataURL('image/jpeg',.82));};photo.src=ad&&parts[0].photo?parts[0].photo:'/assets/khudha/flower.jpg';
+    let uploadField;
+    if(ad){
+      uploadField=add(panel,'label','صورة الإعلان','design-field ad-photo-field');
+      const input=add(uploadField,'input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.setAttribute('aria-label','تغيير صورة الإعلان');
+      const note=add(uploadField,'span',null,'small');note.setAttribute('role','status');let uploadVersion=0;
+      input.onchange=async()=>{if(!input.files?.[0])return;const version=++uploadVersion;try{const value=await imageData(input.files[0]);if(version!==uploadVersion||!canvas.isConnected)return;parts[0].photo=value;note.textContent='';photo.src=value;}catch(error){if(version===uploadVersion)note.textContent=/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذّر قراءة الصورة. جرّب صورة أخرى.';}finally{input.value='';}};
+    }
     const controls={};let rotationValue=null;
     for(const [key,label,type,min,max] of [['name','النص','text'],['size','الحجم','range',16,cover?290:105],['x','الموضع الأفقي','range',20,width-20],['y','الموضع الرأسي','range',20,height-20],['color','اللون','color']]){
       if(room&&detailedRoom&&key==='size')continue;
@@ -221,7 +224,7 @@ window.KhudhaStudio = (() => {
       Object.assign(outline.style,{left:(v.x-w/2)/width*100+'%',top:(v.y-h/2)/height*100+'%',width:w/width*100+'%',height:h/height*100+'%'});
     }
     function sync(){
-      if(controls.size)controls.size.max=cover&&active===0?290:cover?64:105;
+      if(controls.size)controls.size.max=cover&&active===0?290:ad&&active===0?260:cover?64:105;
       for(const key in controls)controls[key].value=parts[active][key];
       if(rotationValue)rotationValue.textContent=String(parts[active].rotation||0)+'°';
       sel.value=active;
@@ -229,6 +232,7 @@ window.KhudhaStudio = (() => {
       if(advancedCover)controls.name.closest('label').hidden=active===0||active===3;
       if(room&&detailedRoom)controls.name.closest('label').hidden=true;
       controls.color.disabled=!room&&!ui&&active===0;
+      if(ad){uploadField.hidden=active!==0;controls.color.closest('label').hidden=active===0;controls.name.closest('label').hidden=active===0;}
       showSelection();
     }
     function paint(){
@@ -250,6 +254,7 @@ window.KhudhaStudio = (() => {
       parts.forEach((v,i)=>{ctx.fillStyle=v.color;ctx.textAlign='center';
         if(room&&detailedRoom){window.KhudhaArchitecture.drawRoomPiece(ctx,v,i);return;}
         if(!room&&!ui&&i===0&&photo.complete&&photo.naturalWidth){const [w,h]=bounds(v,i);
+          if(ad){const fit=Math.min(w/photo.naturalWidth,h/photo.naturalHeight);const pw=photo.naturalWidth*fit,ph=photo.naturalHeight*fit;ctx.drawImage(photo,v.x-pw/2,v.y-ph/2,pw,ph);return;}
           const ratio=Math.min(photo.naturalWidth/w,photo.naturalHeight/h);
           const sw=w*ratio,sh=h*ratio;
           ctx.drawImage(photo,(photo.naturalWidth-sw)/2,(photo.naturalHeight-sh)/2,sw,sh,v.x-w/2,v.y-h/2,w,h);return;}
@@ -320,13 +325,15 @@ window.KhudhaStudio = (() => {
   }
   function taskFor(slug,step,title) {
     const current=tasks[slug]?.[step-1];
-    if(['arch','graphic'].includes(slug) && title && current?.title!==title) {
-      const old=(slug==='arch'?window.KhudhaContent.legacyArchitecture:window.KhudhaContent.legacyGraphic)?.[step-1];
+    if(['arch','graphic','web-development'].includes(slug) && title && current?.title!==title) {
+      const old=(slug==='arch'?window.KhudhaContent.legacyArchitecture:slug==='web-development'?(window.KhudhaContent.legacySoftwareCode?.[step-1]?.title===title?window.KhudhaContent.legacySoftwareCode:window.KhudhaContent.legacySoftware):window.KhudhaContent.legacyGraphic)?.[step-1];
       return old?.title===title?old:null;
     }
     return current;
   }
   function mount(host,slug,step,taskId,onChange,locked=false,storedImage=null,savedSubmission=null,taskTitle=null) {
+    if(slug==='web-development' && (!taskTitle || window.KhudhaSoftwareConcepts?.titles.includes(taskTitle))) return window.KhudhaSoftwareConcepts.mount(host,step,taskId,onChange,locked,savedSubmission);
+    if(slug==='web-development' && window.KhudhaSoftware?.titles.includes(taskTitle)) return window.KhudhaSoftware.mount(host,step,taskId,onChange,locked,savedSubmission);
     const task=taskFor(slug,step,taskTitle),roomTask=step===3&&['arch','interiors'].includes(slug),oldKey='khudha.studio.v1.'+taskId,key=roomTask?'khudha.studio.room.v2.'+taskId:oldKey;
     const previous=roomTask?read(oldKey):null;
     const data=read(key)||(roomTask&&previous?{layout:previous.layout,0:previous[0],2:previous[1]||'',4:previous[2]||''}:{});
@@ -361,7 +368,7 @@ window.KhudhaStudio = (() => {
         if(['arch-site','arch-zones'].includes(f.type)&&!window.KhudhaArchitecture.complete(f.type,v))return 'أكمل القرارات على الخريطة أو ضع الفراغات الأربعة في المخطط.';
         if(f.type==='test'&&(!Array.isArray(v)||!f.items.every(item=>v.includes(item))))return 'شغّل اختباري الموعد العادي وما قبل منتصف الليل.';
         if(f.type==='series'&&(!Array.isArray(v)||v.length!==f.items.length||v.some(x=>!Number.isInteger(+x)||+x<1||+x>999)))return 'أدخل قيمة صحيحة بين 1 و999 لكل ساعة.';
-        if(f.type==='cleanup'&&v!=='حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد')return 'اختر الصف 3 ثم نفّذ تنظيف السجل وافحص الجدول الناتج.';
+        if(f.type==='cleanup'&&!v)return 'حدّد صفًا وطبّق حذفه، ثم افحص الجدول الناتج.';
         if(v==null||typeof v==='string'&&!v.trim()||Array.isArray(v)&&v.some(x=>x==null||x===''))return 'أكمل «'+f.label+'».';
         if(f.type==='url'){try{const u=new URL(v);if(u.protocol!=='https:'||!['www.figma.com','figma.com'].includes(u.hostname)||!/^\/(design|proto|file|make)\/.+/.test(u.pathname))throw Error();}catch{return 'أضف رابط عرض من Figma.';}}
         if(f.type==='number'&&(!Number.isFinite(+v)||+v<f.min||+v>f.max))return 'أدخل قيمة بين '+f.min+' و'+f.max+'.';
@@ -370,32 +377,31 @@ window.KhudhaStudio = (() => {
       }return '';}
     function summary(){return task.fields.map((f,i)=>f.label+' · '+format(f,data[i])).join('\n')+(roomTask?'\nبيانات الغرفة · '+JSON.stringify(data.layout||null):'')+(advancedGraphic?'\nبيانات الغلاف · '+JSON.stringify(window.KhudhaGraphic.coverReport(data.layout,data.coverTests)):'')+(data.imageHash?'\nمرجع الصورة · '+data.imageHash:'')+(slug==='web-development'&&step===3?'\nوقت التنبيه · '+minutes(data[1],+data[2]):'');}
     function write(){const error=check();onChange(error?'':summary());return save(key,data);}
-    function change(i,v){data[i]=v;result.hidden=true;status.textContent=write()?'':'تعذّر حفظ المسودة محليًا. يمكنك إرسال المحاولة الآن.';}
+    function change(i,v){if(slug==='data-analysis'&&step===1&&i===0){delete data[1];controls.querySelector('.studio-cleanup-preview')?.replaceChildren();}data[i]=v;result.hidden=true;status.textContent=write()?'':'تعذّر حفظ المسودة محليًا. يمكنك إرسال المحاولة الآن.';}
     if(task.link){const a=add(controls,'a','افتح '+task.link,'studio-link');a.href=task.link==='Canva'?'https://www.canva.com/':'https://www.figma.com/';a.target='_blank';a.rel='noopener';}
     if(slug==='business-foundations'&&step===2){
       const box=add(controls,'fieldset');add(box,'legend','اختبر أثر السعر على الربح');
       add(box,'p','في هذه المحاكاة تكلفة الكوب 4 ريالات، والمصاريف اليومية الثابتة 100 ريال.');
       const knobs=[['سعر الكوب',8,5,14],['أكواب تتوقع بيعها',20,10,35]].map(([title,v,min,max])=>{const l=add(box,'label',title),n=add(l,'input');n.type='range';n.min=min;n.max=max;n.value=v;return n;});
-      const out=add(box,'output');function simulate(){const [price,cups]=knobs.map(n=>+n.value);out.textContent='سعر '+price+' × '+cups+' كوبًا · صافي اليوم '+((price-4)*cups-100)+' ريال';}knobs.forEach(n=>n.oninput=simulate);simulate();
+      const out=add(box,'output');function simulate(){const [price,cups]=knobs.map(n=>+n.value);out.textContent='سعر '+price+' × '+cups+' كوبًا · صافي اليوم '+((price-4)*cups-100)+' ريال';}knobs.forEach(n=>n.oninput=()=>{out.textContent='';});button(box,'احسب نتيجة الإعداد الحالي',simulate);
     }
     if(slug==='data-analysis'&&step===1){
-      const box=add(controls,'fieldset');add(box,'legend','افحص السجل ونظّف التكرار');const out=add(box,'div');
-      function records(grouped){out.replaceChildren();const [head,...rows]=task.table;
-        if(!grouped){table(out,[head,...rows]);return;}
-        const groups=new Map();rows.forEach(row=>{const key=row[1]+'|'+row[2];const current=groups.get(key)||{row,count:0};current.count++;groups.set(key,current);});
-        const clean=[...groups.values()].map(x=>[...x.row,'×'+x.count]);table(out,[[...head,'عدد السجلات'],...clean]);
-      }
-      button(box,'جمّع حسب المعرّف والساعة',()=>records(true));button(box,'اعرض السجلات الأصلية',()=>records(false));records(false);
+      const box=add(controls,'fieldset');add(box,'legend','افحص السجل ونظّف التكرار');table(box,task.table);
     }
-    if(task.table&&!(slug==='data-analysis'&&step===1))table(controls,task.table);
+    if(task.table&&!(slug==='data-analysis'&&(step===1||step===3)))table(controls,task.table);
     if(slug==='marketing'&&step===1)art(add(controls,'div',null,'studio-poster'),'posters',0);
     if(slug==='urban'&&step===1){const map=add(controls,'div',null,'urban-map');['المخزن','المدرسة','الحديقة','شارع رئيسي','مواقف','المحطة','مساكن'].forEach(s=>add(map,'span',s));}
     task.fields.forEach((f,i)=>{const group=add(controls,'fieldset');add(group,'legend',f.label);const set=v=>change(i,v);
       if(['design-audit','logo-lab'].includes(f.type)){window.KhudhaGraphic.render(group,f.type,data[i],set);}
       else if(['arch-site','arch-zones'].includes(f.type)){window.KhudhaArchitecture.render(group,f.type,data[i],set);}
       else if(f.type==='editor'){design(group,f.mode,data.layout,(parts,jpeg)=>{data.layout=parts;data.imageHash=Date.now().toString(36);set(jpeg);},roomTask,advancedGraphic,(test,signature)=>{data.coverTests??={};data.coverTests[test]=signature;write();});}
-      else if(f.type==='cleanup'){const out=add(group,'div');const run=button(group,'احذف النسخة المكررة وافحص الجدول',()=>{if(data[0]!=='3'){out.textContent='لم يُحذف أي صف. راجع المعرّف والساعة، ثم اختر الصف 3.';return;}
-        data[i]='حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد';out.replaceChildren();const [head,...rows]=task.table;const cleaned=rows.filter((_,index)=>index!==2);add(out,'p','الجدول المنقح: بقي سجل واحد للزيارة A12 عند 9:00.');table(out,[head,...cleaned]);change(i,data[i]);});run.setAttribute('aria-label',f.label+': احذف النسخة المكررة وافحص الجدول الناتج');}
+      else if(f.type==='cleanup'){const out=add(group,'div',null,'studio-cleanup-preview');const run=button(group,'طبّق حذف الصف المحدد',()=>{
+        const selected=String(data[0]||'');const [head,...rows]=task.table;
+        if(!rows.some(row=>String(row[0])===selected)){out.textContent='حدد صفًا أولًا.';return;}
+        const remaining=rows.filter(row=>String(row[0])!==selected);
+        data[i]=JSON.stringify({removed:selected,remaining});out.replaceChildren();
+        add(out,'p','معاينة الجدول بعد حذف الصف '+selected+'. افحص النتيجة قبل إرسال المحاولة.');table(out,[head,...remaining]);change(i,data[i]);
+      });run.setAttribute('aria-label',f.label+': طبّق الحذف وافحص الجدول الناتج');}
       else if(f.type==='test'){const done=Array.isArray(data[i])?data[i]:[];const choices=add(group,'div',null,'studio-choices');const testOut=add(group,'output');
         const cases=[['موعد عادي','09:00','normal'],['قبل منتصف الليل','00:05','midnight']];
         cases.forEach(([label,time,key])=>{const b=button(choices,'اختبر: '+label,()=>{if(!data[1]||!data[2]){testOut.textContent='حدد وقت الموعد والمهلة أولًا.';return;}
@@ -403,10 +409,18 @@ window.KhudhaStudio = (() => {
           choices.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(current.includes(button.textContent.replace('اختبر: ','')))));
           testOut.textContent=label+' · موعد الاختبار '+time+' · الإرسال المحسوب '+minutes(time,+data[2])+' · '+(data[3]==='بعد حفظ الموعد فقط'?'بعد حفظ الموعد':'قبل الحفظ');change(i,current);});
           b.setAttribute('aria-pressed',String(done.includes(label)));});}
-      else if(f.type==='series'){const values=Array.isArray(data[i])?data[i].slice():f.values.slice();data[i]=values;f.items.forEach((label,j)=>{const l=add(group,'label',label),n=add(l,'input');n.type='number';n.min=1;n.max=999;n.value=values[j];n.oninput=()=>{values[j]=Math.max(1,Math.min(999,Math.floor(+n.value||1)));n.value=values[j];set(values.slice());};});}
+      else if(f.type==='series'){
+        const values=Array.isArray(data[i])?data[i].slice():f.values.slice();data[i]=values;
+        const wrapper=add(group,'div',null,'studio-table-scroll'),t=add(wrapper,'table',null,'studio-data-table');
+        const head=add(add(t,'thead'),'tr');for(const title of ['الساعة','عدد الزيارات']){const th=add(head,'th',title);th.scope='col';}
+        const body=add(t,'tbody');
+        f.items.forEach((label,j)=>{const row=add(body,'tr');add(add(row,'td'),'bdi',label).dir='ltr';const cell=add(row,'td');
+          const n=add(cell,'input');n.type='number';n.min=1;n.max=999;n.value=values[j];n.setAttribute('aria-label','عدد الزيارات عند '+label);
+          n.oninput=()=>{values[j]=Math.max(1,Math.min(999,Math.floor(+n.value||1)));n.value=values[j];set(values.slice());};});
+      }
       else if(f.type==='choice'){const cards=add(group,'div',null,'studio-choices');
         const renderChoice=(item,j)=>{const b=button(cards,'',()=>{
-          set(item);const note=i===0&&responses[slug]?.[step-1]?.[j];if(note)status.textContent=note;
+          set(item);
           [...cards.children].forEach(n=>n.setAttribute('aria-pressed',String(n===b)));});
           if(f.art)art(b,f.art,j);add(b,'span',item);b.setAttribute('aria-pressed',String(data[i]===item));};
         f.items.forEach((item,j)=>renderChoice(item,j));

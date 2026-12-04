@@ -1,0 +1,13 @@
+.software-lab { min-width:0; }
+.software-lab > * + * { margin-block-start:16px; }
+.software-lab details { border:1px solid var(--line); border-radius:12px; padding:14px; }
+.software-lab summary { cursor:pointer; font-weight:600; }
+.software-lab ul { padding-inline-start:24px; display:grid; gap:10px; margin-block:14px 0; }
+html body textarea.software-code { display:block; width:100%; box-sizing:border-box; padding:16px; border:1px solid var(--line); border-radius:12px; resize:vertical; background:var(--bg); color:var(--ink); font-family:Consolas,'Courier New',monospace !important; font-size:15px !important; line-height:1.7; tab-size:2; direction:ltr; text-align:left; }
+.software-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.software-results { display:grid; gap:12px; }
+.software-case[data-passed="true"] { border-inline-start:4px solid var(--purple); }
+.software-case[data-passed="false"] { border-inline-start:4px solid var(--ink); }
+.software-case pre { direction:ltr; text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; padding:10px; background:var(--bg); border-radius:8px; font-size:13px; }
+.software-status:not(:empty) { padding:12px; background:var(--soft,#eee7f6); border-radius:10px; }
+@media(max-width:600px) { .software-actions button { flex:1 1 auto; } }

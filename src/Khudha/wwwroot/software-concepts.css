@@ -1,0 +1,13 @@
+.software-concepts { min-width:0; }
+.software-concepts .concept-controls { border:0; padding:0; margin-top:18px; min-inline-size:0; }
+.software-concepts .concept-controls > * + * { margin-top:18px; }
+.concept-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.concept-card { border:1px solid var(--line); border-radius:14px; padding:16px; background:var(--bg); display:flex; flex-direction:column; gap:14px; }
+.concept-card .concept-field { margin-top:auto; }
+.concept-field { display:grid; gap:8px; min-width:0; }
+.concept-field select { width:100%; min-width:0; max-width:100%; padding:11px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); }
+.concept-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.concept-case-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.concept-plan table.studio-data-table { min-width:560px; }
+.concept-status:not(:empty) { background:var(--soft,#eee7f6); border-radius:10px; padding:12px; margin-top:18px; }
+@media(max-width:600px) { .concept-cards,.concept-case-fields { grid-template-columns:1fr; } .concept-actions button { flex:1 1 auto; } }

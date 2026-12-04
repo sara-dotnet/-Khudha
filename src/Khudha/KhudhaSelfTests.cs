@@ -119,9 +119,21 @@ public static class KhudhaSelfTests
         var wrongDashboard = KhudhaStructuredChecks.Evaluate("data-analysis", 3, dashboard,
             "نوع الرسم · أعمدة\nبداية الوردية · 10:00\nالزيارات حسب الساعة · 9:00=18، 10:00=12، 11:00=50\nتوصيتي والدليل العددي · أبدأ 10:00 بسبب 39 زيارة.")!.Finish(dashboard);
         Check(validDashboard.Completed && !wrongDashboard.Completed
-            && wrongDashboard.CriteriaResults![1].Feedback.Contains("11:00"),
+            && !wrongDashboard.CriteriaResults![1].Feedback.Contains("11:00"),
             "dashboard recommendation must match the learner's own changed data");
-        var reminder = catalog.FindExperience("web-development")!.Templates.Single(t => t.Difficulty == 3).Content;
+        var duplicateTask = catalog.FindExperience("data-analysis")!.Templates[0].Content;
+        var removeFirst = "الصف المكرر · 1\nتنظيف التكرار · {\"removed\":\"1\",\"remaining\":[[\"2\",\"A15\",\"10:00\"],[\"3\",\"A12\",\"9:00\"],[\"4\",\"A21\",\"11:00\"]]}";
+        Check(KhudhaStructuredChecks.Evaluate("data-analysis",1,duplicateTask,removeFirst)!.Finish(duplicateTask).Completed,
+            "data cleaning: either duplicate copy may be removed while preserving every distinct visit");
+        Check(!KhudhaStructuredChecks.Evaluate("data-analysis",1,duplicateTask,removeFirst.Replace("الصف المكرر · 1","الصف المكرر · 3"))!.Finish(duplicateTask).Completed,
+            "data cleaning: a stale cleanup report cannot match a newly selected row");
+        Check(!KhudhaStructuredChecks.Evaluate("data-analysis",1,duplicateTask,"الصف المكرر · 2\nتنظيف التكرار · {}")!.Finish(duplicateTask).Completed,
+            "data cleaning: removal of a distinct visit is still rejected without disclosing a solution");
+        Check(!catalog.FindExperience("data-analysis")!.Templates.SelectMany(t=>t.Content.Criteria).Any(c=>c.Contains("الصف 3")||c.Contains("20 صباح")||c.Contains("39 زيارة")||c.Contains("10:00")),
+            "visible data-task criteria do not disclose rows or calculated answers");
+        KhudhaSoftwareSelfTests.Run(catalog, Check);
+        KhudhaConceptSelfTests.Run(catalog, Check);
+        var reminder = new TaskContent("ابنِ تذكيرًا قابلًا للاختبار", ["قاعدة تنبيه قديمة"], "تقرير", ["التوقيت", "شروط الإرسال"], "تلميح");
         var validReminder = KhudhaStructuredChecks.Evaluate("web-development", 3, reminder,
             "اسم الموعد · اجتماع\nوقت الموعد · 09:00\nالمهلة بالدقائق · 10\nشرط تشغيل التنبيه · بعد حفظ الموعد فقط\nاختبارات المنطق · موعد عادي، قبل منتصف الليل\nوقت التنبيه · 08:50")!.Finish(reminder);
         var unsafeReminder = KhudhaStructuredChecks.Evaluate("web-development", 3, reminder,

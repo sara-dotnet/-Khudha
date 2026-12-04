@@ -281,7 +281,7 @@ public sealed class KhudhaFlow
             // Idempotent retries above remain valid; new writes require the current active task.
             AssertReviewable(task, tasks.Max(t => t.Number));
             var taskContent = CurrentDisplayTask(field, task);
-            if (task.Status == "Active" && ((field.Slug == "graphic" && taskContent.Title == "شخّص ملصق العميل") || KhudhaRoomChecks.Applies(field.Slug, task.Number, taskContent.Title)))
+            if (task.Status == "Active")
                 await ExecuteAsync("UPDATE dbo.Tasks SET TaskJson=@json WHERE Id=@id AND Status='Active';", ct,
                     ("@json", JsonSerializer.Serialize(taskContent, KhudhaAi.Json)), ("@id", task.Id));
             bool needsImage = (taskContent.Title is "صمم غلافك" or "صمّم غلافًا يقنع العميل" or "صمم غرفة أحلامك" or "ابنِ حملة لمنتجك" or "صمم غرفة نوم وعمل" or "صمم رحلة من شاشتين") && !taskContent.Instructions.Any(x => x.Contains("Figma"));
@@ -428,9 +428,12 @@ public sealed class KhudhaFlow
             string answer;
             try
             {
-                answer = KhudhaArchitectureChecks.Hint(task.Number, ParseTask(task.Json).Title, question)
-                    ?? KhudhaGraphicChecks.Hint(ParseTask(task.Json).Title)
-                    ?? await _ai.HintAsync(Stages[session.Stage], references.Notes, ParseTask(task.Json),
+                var field = await FieldAsync(session.FieldId!.Value, ct);
+                var current = CurrentDisplayTask(field, task);
+                answer = (field.Slug == "data-analysis" ? current.Hint : null)
+                    ?? KhudhaArchitectureChecks.Hint(task.Number, current.Title, question)
+                    ?? KhudhaGraphicChecks.Hint(current.Title)
+                    ?? await _ai.HintAsync(Stages[session.Stage], references.Notes, current,
                         question, draft, JsonSerializer.Serialize(contextMessages.TakeLast(8), KhudhaAi.Json), ct, session.Major);
             }
             catch (AiFailure error)
@@ -751,7 +754,12 @@ public sealed class KhudhaFlow
     {
         var saved = ParseTask(task.Json);
         if (field is null) return saved;
-        if (task.Status == "Active" && ((field.Slug == "graphic" && saved.Title == "شخّص ملصق العميل") || KhudhaRoomChecks.Applies(field.Slug, task.Number, saved.Title)))
+        if (field.Slug == "web-development" && task.Status == "Active")
+        {
+            var software = _catalog.FindExperience(field.Slug)?.Templates.FirstOrDefault(t => t.Difficulty == task.Number)?.Content;
+            if (software is not null) return software;
+        }
+        if (task.Status == "Active")
         {
             var revised = _catalog.FindExperience(field.Slug)?.Templates.FirstOrDefault(t => t.Difficulty == task.Number)?.Content;
             if (revised?.Title == saved.Title) return revised with { Source = saved.Source, StarterCode = saved.StarterCode };

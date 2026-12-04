@@ -491,7 +491,7 @@ function render(snapshot, allowNewGuestRecord = true) {
   if (!task) { state.taskId = null; syncButtons(); return; }
 
   const changed = state.taskId !== task.id;
-  if (changed) { clearFieldError('submission'); clearFieldError('question'); }
+  if (changed) { clearFieldError('submission'); clearFieldError('question'); byId('starter-hint').closest('details').open=false; }
   state.taskId = task.id;
   if (byId('visual-lab').dataset.taskId !== String(task.id)) {
     if (!interactive) {
@@ -537,7 +537,7 @@ function render(snapshot, allowNewGuestRecord = true) {
     }, accepted, attempt?.imageUrl, attempt?.submission, task.content.title);
   }
   if (interactive) {
-    text('task-source', ['سهلة','متوسطة','صعبة'][task.number-1]+' · '+studioTask.minutes+' دقيقة');
+    text('task-source', (session.field?.slug==='web-development' ? (window.KhudhaSoftwareConcepts?.titles.includes(task.content.title) ? ['فهم المتطلبات','تتبع السلوك','خطة اختبار'][task.number-1] : ['تنفيذ برمجي','تصحيح خلل','اختبار آلي'][task.number-1]) : ['سهلة','متوسطة','صعبة'][task.number-1])+' · '+studioTask.minutes+' دقيقة');
     if (!accepted && state.studio.validateSilent()) byId('submission').value = state.studio.summary();
   }
   if (robotTask) window.KhudhaRobotMaze?.mount(task.id, byId('submission').value);
@@ -607,10 +607,15 @@ function render(snapshot, allowNewGuestRecord = true) {
 }
 
 function navbarRoute() {
-  const target = location.hash.slice(1);
+  const target = location.hash.slice(1) || 'home';
   if (target === 'home') { view('home'); scrollPage(0, { behavior: 'instant' }); }
+  else if (target.startsWith('explore-') && matchingMajor(target.slice(8))) exploreHomeMajor(target.slice(8));
   else if (target === 'my-experience') view('experience');
   else if (['home-majors', 'how', 'start-section'].includes(target)) openHomeSection(target);
+}
+function navigateTo(hash) {
+  if (location.hash !== hash) history.pushState(null, '', hash);
+  navbarRoute();
 }
 window.addEventListener('hashchange', navbarRoute);
 document.addEventListener('click', event => {
@@ -621,13 +626,10 @@ document.addEventListener('click', event => {
   if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search ||
       !['#home', '#my-experience', '#home-majors', '#how', '#start-section'].includes(url.hash)) return;
   event.preventDefault();
-  if (location.hash !== url.hash) history.pushState(null, '', url);
-  navbarRoute();
+  navigateTo(url.hash);
 });
-byId('home-nav').addEventListener('click', () => view('home'));
-
-byId('brand-home').addEventListener('click', () => view('home'));
-byId('footer-home').addEventListener('click', () => { view('home'); scrollPage(0); });
+byId('brand-home').addEventListener('click', () => navigateTo('#home'));
+byId('footer-home').addEventListener('click', () => navigateTo('#home'));
 byId('nav-menu-toggle').addEventListener('click', () => {
   const open = byId('nav-menu-toggle').getAttribute('aria-expanded') !== 'true';
   byId('nav-menu-toggle').setAttribute('aria-expanded', String(open));
@@ -644,9 +646,11 @@ for (const id of ['main-navigation', 'nav-menu-toggle'])
 for(const slug of ['graphic','arch']) byId('home-major-'+slug).addEventListener('click',()=>exploreHomeMajor(slug));
 byId('home-major-cs').addEventListener('click', () => exploreHomeMajor('computer-science'));
 byId('home-major-business').addEventListener('click', () => exploreHomeMajor('business-administration'));
-byId('experience-nav').addEventListener('click', () => view('experience'));
-byId('resume-button').addEventListener('click', () => view('experience'));
-byId('finish-experience').addEventListener('click', () => { view('home'); byId('stage-trigger').focus(); });
+byId('resume-button').addEventListener('click', () => navigateTo('#my-experience'));
+byId('finish-experience').addEventListener('click', () => {
+  navigateTo('#start-section');
+  byId('stage-trigger').focus({ preventScroll: true });
+});
 byId('repair-session-button').addEventListener('click', async () => {
   if (state.busy) return;
   const session = state.snapshot?.session;
@@ -767,7 +771,8 @@ byId('start-form').addEventListener('submit', async event => {
   notice(); busy(true, 'نجهّز مساحة تجربتك…');
   try {
     const snapshot = await api('/api/session', { stage: byId('stage').value, majorSlug: major.slug });
-    render(snapshot); view('experience');
+    render(snapshot);
+    navigateTo('#my-experience');
   } catch (error) { notice(error.message); }
   finally { busy(false); }
 });
@@ -876,11 +881,12 @@ async function boot() {
     state.catalog = await api('/api/catalog');
     if (!Array.isArray(state.catalog) || !state.catalog.length) throw new Error('الخادم لم يُرجع قائمة التخصصات. تحقق من مخرجات تشغيل المشروع.');
     updateMajorField();
-    const snapshot = await api('/api/session'); render(snapshot, false);
-    if (location.hash) navbarRoute();
-    else if (snapshot.session) view('experience');
-  } catch (error) { notice(error.message); }
-  finally { busy(false); }
+    render(await api('/api/session'), false);
+  } catch (error) {
+    notice(error.message);
+    return;
+  } finally { busy(false); }
+  navbarRoute();
 }
 boot();
 
@@ -924,3 +930,15 @@ for (const card of majorCards) {
     }
   });
 }
+
+// Prefill only; the learner explicitly starts an experience through the existing form.
+window.KhudhaChooseDiscovery = slug => {
+  const major = matchingMajor(slug);
+  if (!major || state.busy) return false;
+  chooseStage('graduate');
+  updateMajorField(major.name);
+  chooseMajor(major.name);
+  openHomeSection('start-section');
+  byId('start-button').focus({ preventScroll: true });
+  return true;
+};

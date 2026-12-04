@@ -24,8 +24,22 @@ internal sealed record StructuredTaskReview(CriterionResult[] Results, int? Reas
 
 internal static class KhudhaStructuredChecks
 {
+    private static bool ValidVisitCleanup(string removed, string text)
+    {
+        if (removed == "3" && text == "حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد") return true;
+        try {
+            using var doc = System.Text.Json.JsonDocument.Parse(text);
+            if (doc.RootElement.GetProperty("removed").GetString() != removed) return false;
+            string[][] rows = [["1","A12","9:00"],["2","A15","10:00"],["3","A12","9:00"],["4","A21","11:00"]];
+            var expected = System.Text.Json.JsonSerializer.SerializeToElement(rows.Where(r => r[0] != removed));
+            return System.Text.Json.JsonElement.DeepEquals(expected, doc.RootElement.GetProperty("remaining"));
+        } catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException) { return false; }
+    }
+
     internal static StructuredTaskReview? Evaluate(string slug, int number, TaskContent task, string submission)
     {
+        if (KhudhaSoftwareConcepts.Evaluate(slug, number, task, submission) is { } concepts) return concepts;
+        if (KhudhaSoftwareLab.Evaluate(slug, number, task, submission) is { } software) return software;
         if (KhudhaRoomChecks.Evaluate(slug, number, task, submission) is { } roomReview) return roomReview;
         if (KhudhaGraphicChecks.Evaluate(slug, number, task, submission) is { } graphic) return graphic;
         if (KhudhaArchitectureChecks.Evaluate(slug, number, task, submission) is { } architecture) return architecture;
@@ -126,11 +140,13 @@ internal static class KhudhaStructuredChecks
             case ("data-analysis", 1, "اكتشف السجل المكرر"):
                 var row = Get("الصف المكرر");
                 var cleanup = Get("تنظيف التكرار");
+                var selectedDuplicate = row is "1" or "3";
+                var cleanedCorrectly = selectedDuplicate && ValidVisitCleanup(row, cleanup);
                 return new([
-                    Check(1, row == "3", row, row == "3" ? "الصف 3 يكرر المعرّف والساعة معًا." : "قارن المعرّف والساعة؛ الصف 3 هو النسخة المطابقة."),
-                    Check(2, row == "3" && cleanup == "حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد",
-                        cleanup, row == "3" && cleanup == "حُذفت النسخة المكررة للصف 3 مع إبقاء سجل واحد"
-                            ? "حذفت نسخة واحدة وأبقيت الزيارة الأصلية والصفوف الأخرى." : "احذف النسخة المكررة فقط، وتأكد من بقاء سجل واحد والزيارات الأخرى.")
+                    Check(1, selectedDuplicate, row, selectedDuplicate ? "اخترت إحدى النسختين المتطابقتين." : "الصف المحدد لا يحقق معيار السجل المكرر."),
+                    Check(2, cleanedCorrectly, cleanup,
+                        cleanedCorrectly ? "بقيت الزيارات المختلفة ونسخة واحدة من الزيارة المتكررة."
+                            : "الجدول المنقح لا يحقق معيار التنظيف. راجع الصف الذي حذفته والزيارات المتبقية.")
                 ]);
             case ("data-analysis", 2, "قارن ضغط الفترتين"):
                 var morning = Get("الزوار في الساعة صباحًا");
@@ -142,8 +158,8 @@ internal static class KhudhaStructuredChecks
                     Check(1, morningCorrect && eveningCorrect,
                         morning.Length + evening.Length == 0 ? "" : $"الصباح {morning}، المساء {evening}.",
                         morningCorrect && eveningCorrect ? "حساب المعدلين صحيح." :
-                        $"راجع حساب {(morningCorrect ? "المساء" : eveningCorrect ? "الصباح" : "الفترتين")} بقسمة الزوار على الساعات."),
-                    Check(2, period == "المساء", period, period == "المساء" ? "المساء هو الأعلى في عدد الزيارات لكل ساعة." : "اختر الفترة الأعلى بعد حساب المعدلين.")
+                        $"راجع المعدل الذي حسبته لـ {(morningCorrect ? "المساء" : eveningCorrect ? "الصباح" : "الفترتين")}."),
+                    Check(2, period == "المساء", period, period == "المساء" ? "اختيارك يتفق مع المقارنة بين المعدلين." : "الفترة المختارة لا تتفق مع المقارنة بين المعدلين.")
                 ]);
             case ("data-analysis", 3, "ابنِ لوحة لقرار التوظيف"):
                 var chart = Get("نوع الرسم");
@@ -163,7 +179,7 @@ internal static class KhudhaStructuredChecks
                     Check(2, completeSeries && peakHours.Contains(start, StringComparer.Ordinal) && recommendationEvidence,
                         recommendation,
                         !completeSeries ? "أكمل البيانات أولًا لتحديد الساعة الأعلى." :
-                            $"أعلى قيمة هي {maximum} عند {string.Join(" أو ", peakHours)}؛ اختر وقتًا منها واذكر الوقت والقيمة في التوصية.")
+                            "وقت الوردية أو الدليل العددي في التوصية لا يتفق مع القيم التي أدخلتها.")
                 ]);
             case ("web-development", 3, "ابنِ تذكيرًا قابلًا للاختبار"):
                 var title = Get("اسم الموعد");

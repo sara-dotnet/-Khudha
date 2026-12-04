@@ -35,14 +35,14 @@ internal static class KhudhaTaskChecks
             var answers = key.Fields.Select(field => values.GetValueOrDefault(field));
             return key.Answers.Any(answer => answer.SequenceEqual(answers))
                 ? new ReviewContent([], [], "إجابتك صحيحة.", true)
-                : Reject(key.Hint);
+                : Reject("الاختيار لا يحقق معيار المهمة. راجع محاولتك، ويمكنك طلب تلميح عند الحاجة.");
         }
 
         return (slug, number, task.Title) switch
         {
             ("business-foundations", 2, "المقهى يخسر، ماذا تفعل؟") when
                 !BusinessRationale(values.GetValueOrDefault("قراري"), values.GetValueOrDefault("لماذا اخترت الحل وما مخاطره؟")) =>
-                Reject(BusinessHint(values.GetValueOrDefault("قراري"))),
+                Reject("التبرير لا يوضح أثر القرار ومخاطرته بما يكفي. راجع تفسير اختيارك."),
             ("identity", 2, "اضبط مساحة الشعار") =>
                 int.TryParse(values.GetValueOrDefault("الهامش بالملم"), out var margin) && margin is >= 8 and <= 16
                     ? new ReviewContent([], [], "الهامش مناسب للطباعة.", true)
@@ -50,11 +50,11 @@ internal static class KhudhaTaskChecks
             ("arch", 2, "رتب غرفتك") => ReviewRoom(values.GetValueOrDefault("توزيع الأثاث")),
             ("interiors", 2, "أضف مكتبًا إلى غرفة صغيرة") when
                 !InteriorRationale(values.GetValueOrDefault("الحل"), values.GetValueOrDefault("كيف يحافظ حلك على الممر؟")) =>
-                Reject(InteriorHint(values.GetValueOrDefault("الحل"))),
+                Reject("التبرير لا يوضح أثر الحل المختار في استخدام الغرفة والحركة داخلها."),
             ("ui-ux", 2, "رتب شاشة الدفع") => ReviewPaymentOrder(values.GetValueOrDefault("عناصر الشاشة")),
             ("urban", 2, "قارن مسارين للمشي") when
                 !UrbanTradeoff(values.GetValueOrDefault("المسار"), values.GetValueOrDefault("ما الذي كسبته وماذا تنازلت عنه؟")) =>
-                Reject(UrbanHint(values.GetValueOrDefault("المسار"))),
+                Reject("التبرير لا يوضح المكسب والتنازل المرتبطين بالمسار الذي اخترته."),
             ("urban", 3, "صمم ساحة انتظار للمشاة") when
                 !PlazaLayout(values.GetValueOrDefault("توزيع عناصر الساحة")) =>
                 Reject("أعد توزيع المقعد والمظلة واللوحة خارج الصف 2، واترك محور الدخول إلى المحطة مفتوحًا."),
@@ -141,7 +141,7 @@ internal static class KhudhaTaskChecks
         var primaryFirst = complete && steps[0] == "تأكيد الدفع";
         return primaryFirst
             ? new ReviewContent([], [], "وضعت الإجراء الأساسي أولًا وأبقيت الإجراءات الثانوية ظاهرة.", true)
-            : Reject(!complete ? "رتّب الإجراءات الأربعة مرة واحدة، من دون حذف أو تكرار." : "انقل «تأكيد الدفع» إلى أول الشاشة ليظهر الإجراء الأساسي قبل الخيارات الثانوية.");
+            : Reject(!complete ? "رتّب الإجراءات الأربعة مرة واحدة، من دون حذف أو تكرار." : "ترتيب الإجراءات لا يخدم هدف الشاشة بعد. راجع الأولويات التي اخترتها.");
     }
 
     private static bool PlazaLayout(string? answer)

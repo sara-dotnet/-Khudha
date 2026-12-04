@@ -120,8 +120,81 @@
     try { const response = await fetch('/api/account/logout',{method:'POST',headers:{'Content-Type':'application/json','X-Khudha-Request':'account'},body:'{}'}); if(!response.ok) throw new Error('تعذر تسجيل الخروج. أعد المحاولة.'); window.KhudhaTheme.apply('light'); location.replace('/'); }
     catch(error) { say(error.message,true); $('logout').disabled=false; }
   };
+  const dateFormat = new Intl.DateTimeFormat('ar', {
+    day: 'numeric', month: 'long', year: 'numeric', numberingSystem: 'latn', calendar: 'gregory'
+  });
+  function part(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  const trackArt = new Set(['web-development','data-analysis','marketing','operations','identity','ui-ux','interiors','urban']);
+  const majorArt = { 'cs-foundations': 'cs', 'business-foundations': 'business', arch: 'arch', graphic: 'graphic', editorial: 'graphic' };
+  function journalEntry(record, first) {
+    const entry = document.createElement('details');
+    entry.className = 'journal-entry';
+    entry.open = first;
+    const summary = document.createElement('summary');
+    const title = part('span', record.name, 'entry-name');
+    const date = new Date(record.linkedAt);
+    if (record.linkedAt && Number.isFinite(date.getTime())) {
+      title.append(part('small', dateFormat.format(date)));
+    }
+    const done = record.tasks.filter(task => task.status === 'Completed').length;
+    const score = part('span', done + ' / ' + record.total, 'entry-score');
+    score.dir = 'ltr';
+    score.setAttribute('aria-label', 'مهام مكتملة ' + done + ' من ' + record.total);
+    let art;
+    if (trackArt.has(record.fieldSlug)) art = '/assets/tracks/' + record.fieldSlug + '-3d.webp';
+    else if (Object.hasOwn(majorArt, record.fieldSlug)) art = '/assets/khudha/major-' + majorArt[record.fieldSlug] + '-3d.jpg';
+    if (art) {
+      const image = new Image(50, 50);
+      image.alt = ''; image.src = art; image.className = 'entry-art'; image.loading = 'lazy';
+      summary.append(image);
+    }
+    summary.append(title, score);
+    entry.append(summary);
+    if (record.tasks.length) {
+      const list = document.createElement('ol');
+      list.className = 'entry-tasks';
+      for (const task of record.tasks) {
+        const item = document.createElement('li');
+        const complete = task.status === 'Completed';
+        item.classList.toggle('finished', complete);
+        item.append(part('strong', task.title), part('small', complete ? 'مكتملة' : 'قيد التجربة'));
+        if (task.feedback) item.append(part('p', task.feedback));
+        list.append(item);
+      }
+      entry.append(list);
+    } else {
+      entry.append(part('p', 'لم تبدأ مهام هذه التجربة بعد.', 'entry-note'));
+    }
+    return entry;
+  }
+
+  async function loadActivity() {
+    $('journal-retry').hidden = true;
+    $('activity-detail').textContent = 'جارٍ تحميل التجارب…';
+    try {
+      const response = await fetch('/api/account/progress', { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const records = await response.json();
+      $('journal-entries').replaceChildren(...records.map((r, i) => journalEntry(r, i === 0)));
+      $('journal-first').hidden = records.length > 0;
+      $('journal-new').hidden = records.length === 0;
+      $('activity-detail').textContent = records.length
+        ? 'التجارب: ' + records.length + ' · المهام المكتملة: ' + records.reduce((sum, r) => sum + r.tasks.filter(t => t.status === 'Completed').length, 0)
+        : 'عندما تبدأ تجربتك الأولى، ستجد مهامها هنا.';
+    } catch {
+      $('activity-detail').textContent = 'تعذّر تحميل سجلّ تجاربك.';
+      $('journal-retry').hidden = false;
+    }
+  }
+  $('journal-retry').onclick = loadActivity;
   try {
     profile = await request(''); avatar = profile.avatar || ''; $('profile-name').value = profile.displayName; $('profile-email').value = profile.email; drawAvatar(); showIdentity();
+    void loadActivity();
     window.KhudhaTheme.apply(profile.theme); $('profile-sections').hidden = false; say('');
   } catch(error) { say(error.message,true); }
 })();

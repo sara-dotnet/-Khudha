@@ -1,12 +1,11 @@
-/* GSAP SplitText rise effect adapted for this vanilla-JS site from React Bits.
-   Text stays in whole Arabic words. See vendor/react-bits/LICENSE.txt. */
 (() => {
   if (window.KhudhaMotion) return;
   const root = document.documentElement;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const home = document.getElementById('home-view');
-  let vendorPromise, generation = 0;
-  let context, split, ambient, background, backgroundTrigger, intro, heroInView = false;
+  const nested = 'dialog,textarea,select,[contenteditable="true"],[role="listbox"],[data-lenis-prevent],.messages,.chat-messages,.major-options,.choice-options,.python-output';
+  let vendorPromise, generation = 0, lenis, tick, ticking = false;
+  let context, ambient, background, backgroundTrigger, intro, heroInView = false;
   let heroInitialized = false, refreshFrame = 0;
   let sharedContext, revealObserver, contentObserver, scanFrame = 0;
 
@@ -62,9 +61,9 @@
       await load('/vendor/gsap/3.15.1/gsap.min.js');
       await Promise.all([
         load('/vendor/gsap/3.15.1/ScrollTrigger.min.js'),
-        ...(home ? [load('/vendor/gsap/3.15.1/SplitText.min.js')] : [])
+        load('/vendor/lenis/1.3.30/lenis.min.js')
       ]);
-      window.gsap.registerPlugin(window.ScrollTrigger, ...(home ? [window.SplitText] : []));
+      window.gsap.registerPlugin(window.ScrollTrigger);
     })();
   }
   const homeVisible = () => home && !home.hidden;
@@ -72,11 +71,19 @@
 
   function activity() {
     const pause = blocked();
+    if (lenis) {
+      if (pause) { lenis.stop(); if (ticking) window.gsap.ticker.remove(tick); ticking = false; }
+      else {
+        lenis.start();
+        if (!ticking) { window.gsap.ticker.add(tick); ticking = true; }
+      }
+    }
     if (background) background.paused(pause || !homeVisible() || !heroInView);
   }
   function refresh() {
     cancelAnimationFrame(refreshFrame);
     refreshFrame = requestAnimationFrame(() => {
+      lenis?.resize();
       if (!preference.matches) window.ScrollTrigger?.refresh();
     });
   }
@@ -86,25 +93,26 @@
     revealObserver?.disconnect(); revealObserver = null;
     sharedContext?.revert(); sharedContext = null;
     cancelAnimationFrame(refreshFrame);
+    if (tick && ticking) window.gsap?.ticker.remove(tick);
+    ticking = false;
+    lenis?.destroy(); lenis = null; tick = null;
     backgroundTrigger?.kill(); backgroundTrigger = null;
     background?.kill(); background = null;
     context?.revert(); context = null;
-    split?.revert(); split = null;
     ambient?.remove(); ambient = null;
     intro = null; heroInView = false; heroInitialized = false;
+    root.classList.remove('khudha-smooth');
   }
 
   function hero() {
-    if (!homeVisible() || heroInitialized || preference.matches) return;
+    if (!homeVisible() || heroInitialized || preference.matches || !lenis) return;
     const heading = document.getElementById('feature-heading');
     const image = home.querySelector('.feature-image');
     if (!heading || !image) return;
     heroInitialized = true;
-    const label = heading.innerText.replace(/\s+/g, ' ').trim();
     context = window.gsap.context(() => {
-      split = window.SplitText.create(heading, { type: 'words', wordsClass: 'khudha-motion-word', aria: 'auto' });
-      heading.setAttribute('aria-label', label);
-      intro = window.gsap.fromTo(split.words, { opacity: 0, y: 28 }, {
+      // Animate each Arabic phrase intact so its word spacing survives the reveal.
+      intro = window.gsap.fromTo(heading.querySelectorAll('.headline-line'), { opacity: 0, y: 28 }, {
         opacity: 1, y: 0, duration: .85, ease: 'power3.out', stagger: .11,
         clearProps: 'transform,opacity',
         scrollTrigger: { trigger: heading, start: 'top 94%', once: true }
@@ -158,7 +166,14 @@
       await vendors();
       if (document.fonts) await document.fonts.ready;
       if (generation !== current || preference.matches) return;
-      root.dataset.khudhaMotion = 'active';
+      lenis = new window.Lenis({
+        autoRaf: false, smoothWheel: true, syncTouch: false, lerp: .35, wheelMultiplier: 1,
+        anchors: false, stopInertiaOnNavigate: true,
+        prevent: node => Boolean(node instanceof Element && node.closest(nested))
+      });
+      lenis.on('scroll', window.ScrollTrigger.update);
+      tick = time => lenis?.raf(time * 1000);
+      root.classList.add('khudha-smooth'); root.dataset.khudhaMotion = 'active';
       hero(); sharedMotion(); activity(); refresh();
     } catch {
       if (generation !== current) return;
@@ -168,21 +183,29 @@
   }
 
   function scrollTo(target, options = {}) {
-    let destination = typeof target === 'number' ? target : 0;
-    if (target instanceof Element) {
-      const rect = target.getBoundingClientRect();
-      const header = document.querySelector('.khudha-home-header');
-      const margin = Math.max(20, (header?.getBoundingClientRect().bottom || 80) + 16);
-      if (options.block === 'nearest' && rect.top >= margin && rect.bottom <= innerHeight - 16) return;
-      destination = window.scrollY + rect.top - margin;
-      if (options.block === 'nearest' && rect.height < innerHeight - margin - 16 && rect.bottom > innerHeight - 16)
-        destination = window.scrollY + rect.bottom - innerHeight + 16;
+    const immediate = preference.matches || options.behavior === 'instant' || options.behavior === 'auto';
+    if (lenis && !blocked()) {
+      lenis.resize();
+      let destination = typeof target === 'number' ? target : 0;
+      if (target instanceof Element) {
+        const rect = target.getBoundingClientRect();
+        const header = document.querySelector('.khudha-home-header');
+        const margin = Math.max(20, (header?.getBoundingClientRect().bottom || 80) + 16);
+        if (options.block === 'nearest' && rect.top >= margin && rect.bottom <= innerHeight - 16) return;
+        destination = window.scrollY + rect.top - margin;
+        if (options.block === 'nearest' && rect.height < innerHeight - margin - 16 && rect.bottom > innerHeight - 16)
+          destination = window.scrollY + rect.bottom - innerHeight + 16;
+      }
+      lenis.scrollTo(destination, { immediate, duration: .22, lerp: 0, force: true });
+    } else {
+      const behavior = immediate ? 'instant' : 'smooth';
+      if (typeof target === 'number') window.scrollTo({ top: target, behavior });
+      else target?.scrollIntoView({ behavior, block: options.block || 'start' });
     }
-    window.scrollTo({ top: destination, behavior: 'instant' });
   }
   window.KhudhaMotion = {
     scrollTo, refresh,
-    get enabled() { return root.dataset.khudhaMotion === 'active'; },
+    get enabled() { return Boolean(lenis); },
     get reduced() { return preference.matches; }
   };
   preference.addEventListener('change', configure);
