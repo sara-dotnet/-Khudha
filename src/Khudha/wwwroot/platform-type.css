@@ -34,3 +34,191 @@ html body :is(button,a.btn,.button):focus-visible { outline: 2px solid var(--pur
   html body :is(.nav-link,.profile-top-nav a,.auth-nav) { font-size: 12px !important; }
   html body :is(.profile-top-nav,.navlinks) { gap: 8px; }
 }
+
+/* Phone layouts shared by the main app, account, progress and project tools. */
+@media (max-width: 700px) {
+  html:root {
+    --khudha-text: 14px;
+    --khudha-caption: 12px;
+    --khudha-title: 24px;
+    --khudha-section: 20px;
+    --khudha-subtitle: 17px;
+    scroll-padding-top: 76px;
+  }
+  html body :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],select,textarea) {
+    font-size: 16px !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Keep all three destinations in the same row, including on the profile. */
+  html body .site-header.khudha-home-header .wrap.nav,
+  html body:has(#home-view:not([hidden]), #progress-nav-actions) .site-header.khudha-home-header .wrap.nav {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: space-between;
+    width: calc(100% - 16px);
+    min-height: 52px;
+    height: auto;
+    margin-inline: auto;
+    padding: 3px 8px;
+    gap: 4px;
+  }
+  html body.profile-page .site-header .wrap.nav {
+    display: flex !important; gap: 4px !important; width: calc(100% - 16px) !important;
+  }
+  /* A signed-in progress header also has a logout action. Give it its own space. */
+  html body:has(#progress-nav-actions button) .site-header.khudha-home-header .wrap.nav {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; row-gap: 0; border-radius: 18px;
+  }
+  html body .site-header .wrap.nav > .nav-main { display: contents; }
+  html body .site-header .wrap.nav :is(.profile-top-nav,.navlinks) {
+    display: flex;
+    order: 0;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: center;
+    position: static;
+    width: auto;
+    gap: 2px;
+    padding: 0;
+  }
+  html body .site-header .wrap.nav :is(.profile-top-nav,.navlinks) a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    min-width: 0;
+    width: auto;
+    padding: 4px clamp(3px,1vw,8px);
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+  html body .site-header .nav .nav-actions { gap: 4px; }
+  html body .site-header .nav :is(.account-avatar-link,.auth-nav) { min-height: 40px; }
+  html body .site-header .brand { min-height: 42px; }
+  html body .site-header .brand .branden { display: none; }
+
+  /* Text first, then a full-width illustration and a quiet statistics row. */
+  html body #home-view:not([hidden]) .feature-hero {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "title" "body" "actions" "image" "stats";
+    grid-template-rows: auto auto auto minmax(160px,1fr) auto;
+    align-content: start;
+    justify-items: center;
+    gap: 12px;
+    min-height: 100svh;
+    height: auto;
+    padding: max(84px,calc(env(safe-area-inset-top) + 76px)) 18px 35px;
+    background: linear-gradient(160deg,#382344,#58387e 54%,#644384);
+    text-align: center;
+  }
+  html[data-theme] body #home-view .feature-hero :is(.feature-panel,.feature-copy) { display: contents; }
+  html body #home-view .feature-hero #feature-heading {
+    grid-area: title;
+    align-self: end;
+    margin: 0;
+    font-size: clamp(25px,6.5vw,33px) !important;
+    line-height: 1.44 !important;
+    text-align: center;
+  }
+  html body #home-view .feature-hero .feature-copy > p {
+    grid-area: body;
+    max-width: 36ch;
+    margin: 0;
+    font-size: 14px !important;
+    line-height: 1.8;
+    text-align: center;
+  }
+  #home-view .feature-hero .feature-actions {
+    grid-area: actions; justify-content: center; gap: 8px; margin: 0;
+  }
+  html body #home-view .feature-actions .btn { min-height: 44px; padding: 8px 14px; font-size: 13px !important; }
+  #home-view .feature-hero .feature-image {
+    grid-area: image; position: relative; inset: auto; align-self: center;
+    width: calc(100% + 36px); height: clamp(165px,29svh,285px);
+    margin: 0; background: transparent;
+    mask-image: linear-gradient(to bottom,transparent,#000 14%,#000 85%,transparent);
+    mask-composite: add;
+  }
+  #home-view .feature-hero .feature-image img {
+    display: block; width: 100%; height: 100%; object-fit: contain;
+    max-width: 100%; object-position: center; margin: 0;
+  }
+  #home-view .feature-hero .feature-stats { grid-area: stats; width: 100%; max-width: 420px; margin: 0; }
+  #home-view .feature-stats div { padding: 0 4px; align-items: center; }
+  #home-view .feature-hero .feature-stats dt { font-size: 11px; }
+  #home-view .feature-hero .feature-stats dd { font-size: 20px; }
+  #home-view .start-form, #experience-view :is(.workspace,.orientation-layout,.track-options) {
+    grid-template-columns: minmax(0,1fr); gap: 14px;
+  }
+  #home-majors .path-body { min-height: 0; }
+  #home-view .resume-banner { flex-wrap: wrap; gap: 12px; }
+  #experience-view :is(.task-column,.assistant-column,.orientation-main,.studio-lab,.card),
+  .projects-main :is(.project-role-panel,.project-comparison-column) { min-width: 0; }
+  html body #experience-view .workspace > *,
+  html body #experience-view :is(.design-editor,.design-panel,.studio-card,.lab-preview) {
+    min-inline-size: 0;
+  }
+  #experience-view #visual-lab .editor { grid-template-columns: minmax(0,1fr); }
+  #experience-view #visual-lab .poster-stage { min-height: 305px; }
+  #experience-view .studio-table-scroll :is(th,td) { padding-inline: 5px; }
+  #experience-view .assistant-column { position: static; }
+  #experience-view .studio-table-scroll,.projects-main .project-table-scroll { max-width: 100%; overflow-x: auto; }
+  #experience-view :is(.design-panel,.design-editor), #app .grid,
+  body:has(#progress-status) .compare-layout { grid-template-columns: minmax(0,1fr); }
+  .projects-main .project-choice img { width: 55px; }
+  .projects-main .project-role { overflow-wrap: anywhere; }
+
+  /* One compact form with the same treatment for sign-in and registration. */
+  #auth-dialog {
+    width: min(410px,calc(100% - 28px)); max-height: calc(100dvh - 28px);
+    padding: 0; border-radius: 20px; overflow-y: auto; overscroll-behavior: contain;
+  }
+  #auth-dialog .auth-visual { display: none; }
+  #auth-dialog .auth-shell { display: block; }
+  #auth-dialog .auth-inner { padding: 20px; border: none; }
+  #auth-dialog .auth-inner > .brandmark { width: 27px; height: 27px; }
+  #auth-dialog .auth-close { width: 44px; height: 44px; inset-block-start: 10px; inset-inline-end: 10px; }
+  html body #auth-dialog #auth-title { margin: 10px 0 3px; font-size: 21px !important; }
+  #auth-dialog #auth-intro { margin: 0; color: var(--muted); }
+  #auth-dialog #auth-form { gap: 10px; margin: 16px 0 12px; }
+  html body #auth-dialog #auth-form label { font-size: 13px !important; }
+  #auth-dialog #auth-form input { min-height: 44px; }
+  #auth-dialog #auth-form .auth-primary { min-height: 46px; }
+  #auth-dialog .auth-switch { padding-top: 6px; }
+  #auth-dialog :is(.auth-switch button,.auth-guest) { min-height: 42px; }
+  #auth-dialog .auth-guest { margin-block: 0; }
+
+  html body.profile-page .profile-layout { padding: 20px 14px 32px; gap: 14px; width: 100%; }
+  .profile-layout .profile-sidebar nav {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px;
+    padding: 4px; border-radius: 14px; background: var(--soft);
+  }
+  html body.profile-page .profile-sidebar nav button {
+    min-height: 44px; padding: 6px 2px; border-radius: 10px; font-size: 12px !important;
+  }
+  .profile-layout .profile-sidebar nav button[aria-selected="true"] {
+    background: var(--paper); color: var(--purple); box-shadow: 0 1px 4px #21132a18;
+  }
+  #personal-view .journal-identity {
+    display: grid; grid-template-columns: auto minmax(0,1fr);
+    align-items: center; gap: 10px 12px; border: 0; border-radius: 18px; padding: 16px;
+  }
+  #personal-view .journal-identity .identity-avatar { height: 50px; width: 50px; }
+  #personal-view .journal-identity .profile-edit-button { grid-column: 1 / -1; justify-self: start; min-height: 44px; }
+  #personal-view .journal { padding-top: 20px; }
+  #personal-view .journal-fields { grid-template-columns: minmax(0,1fr); }
+  body:has(#progress-status) .empty-journey { width: calc(100% - 28px); padding: 24px 16px; }
+  body:has(#progress-status) :is(.chart-panel,.compare-controls,.compare-options) { min-width: 0; max-width: 100%; }
+  body:has(#progress-status) .compare-head { flex-wrap: wrap; }
+  #app { padding-inline: 14px; }
+  .completion-dialog .completion-content { padding: 22px 16px; }
+}
+
+@media (max-width: 460px) {
+  #home-majors .bento, .projects-main #compare-columns { grid-template-columns: minmax(0,1fr); }
+  html body .site-header .wrap.nav .brandname { font-size: 14px; }
+}
