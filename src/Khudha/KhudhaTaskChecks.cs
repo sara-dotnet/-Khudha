@@ -46,7 +46,7 @@ internal static class KhudhaTaskChecks
             ("identity", 2, "اضبط مساحة الشعار") =>
                 int.TryParse(values.GetValueOrDefault("الهامش بالملم"), out var margin) && margin is >= 8 and <= 16
                     ? new ReviewContent([], [], "الهامش مناسب للطباعة.", true)
-                    : Reject("اترك هامشًا بين 8 و16 ملم."),
+                    : Reject("المسافة المحددة لا تحقق متطلبات الطباعة."),
             ("arch", 2, "رتب غرفتك") => ReviewRoom(values.GetValueOrDefault("توزيع الأثاث")),
             ("interiors", 2, "أضف مكتبًا إلى غرفة صغيرة") when
                 !InteriorRationale(values.GetValueOrDefault("الحل"), values.GetValueOrDefault("كيف يحافظ حلك على الممر؟")) =>
@@ -57,9 +57,9 @@ internal static class KhudhaTaskChecks
                 Reject("التبرير لا يوضح المكسب والتنازل المرتبطين بالمسار الذي اخترته."),
             ("urban", 3, "صمم ساحة انتظار للمشاة") when
                 !PlazaLayout(values.GetValueOrDefault("توزيع عناصر الساحة")) =>
-                Reject("أعد توزيع المقعد والمظلة واللوحة خارج الصف 2، واترك محور الدخول إلى المحطة مفتوحًا."),
+                Reject("التوزيع الحالي يقطع مسار الوصول أو يتداخل فيه أكثر من عنصر."),
             ("data-analysis", 3, "ابنِ لوحة لقرار التوظيف") when values.GetValueOrDefault("بداية الوردية") != "10:00" =>
-                Reject("ابدأ الوردية في ساعة الذروة بحسب أعداد الزيارات."),
+                Reject("توقيت الوردية لا يطابق ذروة الزيارات في البيانات."),
             ("operations", 3, "خطط لساعة الذروة") when
                 values.GetValueOrDefault("موظفو المحطات") != "الطلب 1، التحضير 2، التسليم 1" =>
                 Reject("وزّع الموظفين الأربعة بحيث تستطيع كل محطة معالجة 24 طلبًا على الأقل."),
@@ -162,7 +162,7 @@ internal static class KhudhaTaskChecks
         var cells = match.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1).Select(group => group.Value).ToArray();
         return cells.Distinct().Count() == 3 && !cells.Contains("أ4") && cells[1].EndsWith('1')
             ? new ReviewContent([], [], "المكتب بجوار النافذة والمدخل مفتوح.", true)
-            : Reject("ضع المكتب بمحاذاة النافذة في الصف الأول، واترك المدخل أ4 مفتوحًا، وخصص مكانًا منفصلًا لكل قطعة.");
+            : Reject("التوزيع الحالي يعيق الوصول أو لا يحقق متطلبات الإضاءة. افحص مواقع القطع بالنسبة إلى الفتحات.");
     }
 
     private static ReviewContent Reject(string hint) => new([], [hint], "", false);

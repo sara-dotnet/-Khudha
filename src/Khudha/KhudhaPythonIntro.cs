@@ -15,8 +15,7 @@ internal static class KhudhaPythonIntro
         RegexOptions.CultureInvariant);
 
     private static ReviewContent TryAgain(string problem) =>
-        new(Array.Empty<string>(), new[] { problem },
-            "ابدأ من المثال الموجود في المحرر: name = \"سارة\" ثم print(\"مرحبًا يا \" + name). لا تحتاج أوامر أخرى.", false);
+        new(Array.Empty<string>(), new[] { problem }, "", false);
 
     public static ReviewContent Review(string source)
     {
@@ -48,7 +47,7 @@ internal static class KhudhaPythonIntro
                 printFound = true;
                 continue;
             }
-            return TryAgain($"السطر {i + 1}: التعليمة غير مفهومة في هذا التدريب. استخدمي name = \"...\" ثم print(\"...\" + name).");
+            return TryAgain($"السطر {i + 1}: التعليمة غير مفهومة في هذا التدريب. راجع موضع الأقواس وعلامات الاقتباس.");
         }
         if (name is null) return TryAgain("أضيفي السطر الأول لتعريف المتغير name باسم من اختيارك.");
         if (!printFound) return TryAgain("أضيفي تعليمة print التي تعرض رسالة الترحيب مع المتغير name.");

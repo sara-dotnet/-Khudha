@@ -78,8 +78,8 @@ internal static class KhudhaStructuredChecks
                         windowRoom || closedRoom ? "اخترت إحدى الغرفتين المعروضتين." : "اختر إحدى الغرفتين المعروضتين."),
                     Check(2, validReason, reason,
                         validReason ? "السبب يتوافق مع خصائص الغرفة المختارة."
-                            : closedRoom ? "الغرفة ذات الجدار المغلق لا تسمح بضوء النهار أو رؤية الخارج؛ اختر سبب الخصوصية أو بدّل إلى الغرفة ذات النافذة."
-                            : windowRoom ? "اربط السبب بالنافذة: اختر نور القراءة أو رؤية الخارج."
+                            : closedRoom ? "السبب لا يتوافق مع ما يظهر في الغرفة المختارة."
+                            : windowRoom ? "راجع علاقة السبب بالعنصر الظاهر في الغرفة."
                             : "اختر غرفة أولًا، ثم سببًا يطابق ما يظهر فيها.")
                 ]);
             case ("interiors", 1, "اقرأ ضوء الغرفة"):
@@ -94,16 +94,16 @@ internal static class KhudhaStructuredChecks
                         hasWindow || hasClosedWall ? "اخترت إحدى الغرفتين المعروضتين." : "اختر إحدى الغرفتين المعروضتين."),
                     Check(2, reasonMatches, comfortReason,
                         reasonMatches ? "العنصر الذي اخترته ظاهر ومتوافق مع خصائص الغرفة."
-                            : hasClosedWall ? "لا يصل ضوء النهار عبر الجدار المغلق؛ اختر خصوصية الجدار أو توزيع الأثاث."
-                            : hasWindow ? "اربط السبب بما يظهر في الغرفة: ضوء النهار أو توزيع الأثاث."
+                            : hasClosedWall ? "التبرير لا تؤيده خصائص الغرفة المختارة."
+                            : hasWindow ? "راجع علاقة السبب باستخدام الغرفة كما تظهر في المعاينة."
                             : "اختر غرفة أولًا، ثم سببًا يطابق ما يظهر فيها.")
                 ]);
             case ("operations", 1, "حدد محطة الاختناق"):
                 var station = Get("المحطة");
                 return new([
                     Check(1, station is "التحضير" or "التسليم" or "الطلب", station, "اختر محطة من المحطات الثلاث."),
-                    Check(2, station == "التحضير", station.Length == 0 ? "" : $"اخترت {station}. التحضير يعالج 12 طلبًا في الساعة.",
-                        station == "التحضير" ? "اخترت المحطة الأقل سعة." : "قارن سعة التحضير بسعة المحطتين الأخريين.")
+                    Check(2, station == "التحضير", station.Length == 0 ? "" : $"اخترت {station}.",
+                        station == "التحضير" ? "اخترت المحطة الأقل سعة." : "الاختيار لا يطابق مقارنة سعات المحطات.")
                 ]);
             case ("operations", 2, "رتب وردية التجهيز"):
                 var order = Get("خطوات الطلب");
@@ -114,7 +114,7 @@ internal static class KhudhaStructuredChecks
                     Check(1, validOrder, order, validOrder ? "الخطوات الأربع موجودة." : "استخدم الخطوات الأربع مرة واحدة."),
                     Check(2, steps.SequenceEqual(expected), order, steps.SequenceEqual(expected)
                         ? "التأكيد يسبق الطباعة، والمطابقة تسبق التسليم."
-                        : "راجع موضع الطباعة والمطابقة قبل التسليم.")
+                        : "راجع الاعتماديات بين الخطوات في الترتيب الذي جرّبته.")
                 ]);
             case ("operations", 3, "خطط لساعة الذروة"):
                 var allocation = Get("موظفو المحطات");
@@ -206,7 +206,7 @@ internal static class KhudhaStructuredChecks
                         rule == "بعد حفظ الموعد فقط" && tests.Contains("موعد عادي", StringComparison.Ordinal)
                             && tests.Contains("قبل منتصف الليل", StringComparison.Ordinal)
                             ? "اختبرت الموعد العادي وحالة اليوم السابق، ومنعت الإرسال قبل الحفظ."
-                            : "اختر الإرسال بعد الحفظ، ثم شغّل الاختبارين العادي وقبل منتصف الليل.")
+                            : "راجع نتيجة الاختبارين بالنسبة إلى الشرط الذي اخترته.")
                 ]);
             default: return null;
         }

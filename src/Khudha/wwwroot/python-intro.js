@@ -1,7 +1,7 @@
 /* Khudha CS foundations task 3: beginner Python-like preview, no eval/exec. */
 (function(host) {
   'use strict';
-  const STARTER = 'name = "اسمك هنا"\nprint("مرحبًا يا " + name)';
+  const STARTER = 'name = "اسمك هنا"\n# أضف تعليمة لعرض الترحيب';
   let taskId = null;
   let editor, output, runButton;
 
@@ -27,7 +27,7 @@
         prefix = print[2]; printed = true;
         continue;
       }
-      return {error: `السطر ${i + 1}: استخدم name = "سارة" و print("مرحبًا يا " + name) كما في المثال.`};
+      return {error: `السطر ${i + 1}: راجع صياغة هذه التعليمة، وموضع علامتي الاقتباس والأقواس.`};
     }
     if (name === null) return {error: 'أضف سطر تعريف name أولًا.'};
     if (!printed) return {error: 'أضف أمر print لعرض الاسم.'};
@@ -56,7 +56,7 @@
   function mount(id) {
     if (taskId !== id) {
       taskId = id;
-      announce('نافذة المخرجات جاهزة. غيّر الاسم في الكود ثم اضغط تشغيل.', 'neutral');
+      announce('نافذة المخرجات جاهزة. أكمل المحاولة ثم اضغط تشغيل.', 'neutral');
     }
   }
   function deactivate() {

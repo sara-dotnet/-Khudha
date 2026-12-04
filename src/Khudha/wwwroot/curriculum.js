@@ -325,16 +325,23 @@ window.KhudhaStudio = (() => {
   }
   function taskFor(slug,step,title) {
     const current=tasks[slug]?.[step-1];
+    if (title && current?.title !== title && current?.fields[0]?.type === 'design-project') {
+      const legacy = window.KhudhaContent.legacyDesign[slug]?.[step-1];
+      return legacy?.title === title ? legacy : null;
+    }
     if(['arch','graphic','web-development'].includes(slug) && title && current?.title!==title) {
       const old=(slug==='arch'?window.KhudhaContent.legacyArchitecture:slug==='web-development'?(window.KhudhaContent.legacySoftwareCode?.[step-1]?.title===title?window.KhudhaContent.legacySoftwareCode:window.KhudhaContent.legacySoftware):window.KhudhaContent.legacyGraphic)?.[step-1];
       return old?.title===title?old:null;
     }
     return current;
   }
-  function mount(host,slug,step,taskId,onChange,locked=false,storedImage=null,savedSubmission=null,taskTitle=null) {
+  function mount(host,slug,step,taskId,onChange,locked=false,storedImage=null,savedSubmission=null,taskTitle=null,sessionId=null) {
     if(slug==='web-development' && (!taskTitle || window.KhudhaSoftwareConcepts?.titles.includes(taskTitle))) return window.KhudhaSoftwareConcepts.mount(host,step,taskId,onChange,locked,savedSubmission);
     if(slug==='web-development' && window.KhudhaSoftware?.titles.includes(taskTitle)) return window.KhudhaSoftware.mount(host,step,taskId,onChange,locked,savedSubmission);
     const task=taskFor(slug,step,taskTitle),roomTask=step===3&&['arch','interiors'].includes(slug),oldKey='khudha.studio.v1.'+taskId,key=roomTask?'khudha.studio.room.v2.'+taskId:oldKey;
+    if (task.fields[0]?.type === 'design-project' && !locked) {
+      return window.KhudhaDesignProject.mount(host,task,slug,step,taskId,sessionId,onChange);
+    }
     const previous=roomTask?read(oldKey):null;
     const data=read(key)||(roomTask&&previous?{layout:previous.layout,0:previous[0],2:previous[1]||'',4:previous[2]||''}:{});
     host.replaceChildren();host.className='card studio-lab';host.hidden=false;

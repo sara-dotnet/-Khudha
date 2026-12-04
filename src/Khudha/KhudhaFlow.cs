@@ -165,7 +165,7 @@ public sealed class KhudhaFlow
             catch (AiFailure error)
             {
                 _logger.LogWarning("Exploration unavailable: {Reason}", error.Message);
-                throw new FlowFault(503, "تعذر رد الوكيل الآن. سؤالك محفوظ؛ يمكنك إعادة إرساله.");
+                throw new FlowFault(503, "تعذّر على رفيقك للتعلّم الرد الآن. سؤالك محفوظ ويمكنك إعادة إرساله.");
             }
             await ExecuteAsync("""
                 INSERT dbo.Messages(SessionId,TaskId,MessageRole,Content)
@@ -227,7 +227,7 @@ public sealed class KhudhaFlow
                 starterCode = previous.FirstOrDefault();
             }
             // The task and opening hint are already prepared. Showing them must
-            // not wait for a provider call. Live AI still handles questions and review.
+            // not wait for a provider call. Reviews may still use the provider.
             var content = prepared with { Source = "prepared", StarterCode = starterCode };
             await ExecuteAsync("""
                 INSERT dbo.Tasks(Id, SessionId, FieldId, TemplateId, SequenceNumber, Difficulty, TaskJson)
@@ -284,7 +284,11 @@ public sealed class KhudhaFlow
             if (task.Status == "Active")
                 await ExecuteAsync("UPDATE dbo.Tasks SET TaskJson=@json WHERE Id=@id AND Status='Active';", ct,
                     ("@json", JsonSerializer.Serialize(taskContent, KhudhaAi.Json)), ("@id", task.Id));
-            bool needsImage = (taskContent.Title is "صمم غلافك" or "صمّم غلافًا يقنع العميل" or "صمم غرفة أحلامك" or "ابنِ حملة لمنتجك" or "صمم غرفة نوم وعمل" or "صمم رحلة من شاشتين") && !taskContent.Instructions.Any(x => x.Contains("Figma"));
+            bool designProject = taskContent.Title is "صمّم علامة لمهرجان مدار" or "ابنِ النظام البصري لمدار"
+                or "طبّق هوية مدار على وسيطين" or "صمّم تجربة حجز عند نفاد المقاعد";
+            bool needsImage = designProject || ((taskContent.Title is "صمم غلافك" or "صمّم غلافًا يقنع العميل"
+                or "صمم غرفة أحلامك" or "ابنِ حملة لمنتجك" or "صمم غرفة نوم وعمل" or "صمم رحلة من شاشتين")
+                && !taskContent.Instructions.Any(x => x.Contains("Figma")));
             byte[]? picture = null;
             if (needsImage)
             {
@@ -416,31 +420,16 @@ public sealed class KhudhaFlow
             var task = (await TasksAsync(session.Id, ct)).FirstOrDefault(t => t.Id == taskId)
                 ?? throw new FlowFault(404, "المهمة غير موجودة في تجربتك.");
             var messages = await MessagesAsync(session.Id, taskId, ct);
-            var references = await ReferencesAsync(session.FieldId
-                ?? throw new FlowFault(400, "اختر مسارك أولاً."), ct);
             var retry = IsPendingQuestion(messages, question);
             if (!retry)
                 await ExecuteAsync("""
                     INSERT dbo.Messages(SessionId,TaskId,MessageRole,Content)
                     VALUES(@session,@task,'user',@text);
                     """, ct, ("@session", session.Id), ("@task", taskId), ("@text", question));
-            var contextMessages = retry ? messages.SkipLast(1) : messages;
-            string answer;
-            try
-            {
-                var field = await FieldAsync(session.FieldId!.Value, ct);
-                var current = CurrentDisplayTask(field, task);
-                answer = (field.Slug == "data-analysis" ? current.Hint : null)
-                    ?? KhudhaArchitectureChecks.Hint(task.Number, current.Title, question)
-                    ?? KhudhaGraphicChecks.Hint(current.Title)
-                    ?? await _ai.HintAsync(Stages[session.Stage], references.Notes, current,
-                        question, draft, JsonSerializer.Serialize(contextMessages.TakeLast(8), KhudhaAi.Json), ct, session.Major);
-            }
-            catch (AiFailure error)
-            {
-                _logger.LogWarning("Hint unavailable: {Reason}", error.Message);
-                throw new FlowFault(503, "تعذر الحصول على رد من الوكيل الآن. سؤالك محفوظ ويمكنك المحاولة مجدداً.");
-            }
+            // Prepared prompts keep answer keys and previous assistant suggestions out of task chat.
+            var field = await FieldAsync(session.FieldId
+                ?? throw new FlowFault(400, "اختر مسارك أولاً."), ct);
+            var answer = TaskHint(CurrentDisplayTask(field, task));
             await ExecuteAsync("""
                 INSERT dbo.Messages(SessionId,TaskId,MessageRole,Content)
                 VALUES(@session,@task,'assistant',@text);
@@ -449,6 +438,10 @@ public sealed class KhudhaFlow
         }
         finally { gate.Release(); }
     }
+
+    private static string TaskHint(TaskContent task) => string.IsNullOrWhiteSpace(task.Hint)
+        ? "حدّد خطوة واحدة غير واضحة، ثم ارجع إلى معايير المهمة وقارنها بمحاولتك."
+        : task.Hint;
 
     private async Task<object> SnapshotByIdAsync(Guid id, CancellationToken ct, Guid? preferredAttemptId = null)
     {
@@ -480,6 +473,10 @@ public sealed class KhudhaFlow
                 CreatedAtUtc DESC, UpdatedAtUtc DESC, Id DESC;
             """, MapAttempt, ct, ("@task", task.Id), ("@completed", task.Status == "Completed"),
             ("@preferredAttempt", preferredAttemptId ?? Guid.Empty));
+        var currentContent = task is null ? null : CurrentDisplayTask(field, task);
+        if (task is { Status: "Active" } && currentContent is not null
+            && currentContent.Title != ParseTask(task.Json).Title)
+            attempts.Clear();
         var attempt = attempts.FirstOrDefault();
         // Older robot attempts can contain review JSON from the retired turn-based
         // command parser. Re-evaluate saved reviewed submissions with the exact
@@ -514,6 +511,8 @@ public sealed class KhudhaFlow
             }
         }
         var messages = task is null ? new List<MessageRow>() : await MessagesAsync(id, task.Id, ct);
+        if (currentContent is not null)
+            messages = messages.Where(m => m.Role == "user" || m.Content == TaskHint(currentContent)).ToList();
         object? exploration = null;
         if (major is not null)
         {
@@ -545,7 +544,7 @@ public sealed class KhudhaFlow
             progress = new { completed = tasks.Count(t => t.Status == "Completed"), generated = tasks.Count, total = Math.Max(total, tasks.Count) },
             currentTask = task is null ? null : new
                 { id = task.Id, number = task.Number, status = task.Status,
-                    content = CurrentDisplayTask(field, task) },
+                    content = currentContent },
             latestAttempt = attempt is null ? null : new
             {
                 id = attempt.Id, taskId = attempt.TaskId, submission = attempt.Submission, imageUrl = File.Exists(ImagePath(id, attempt.TaskId, attempt.Id)) ? $"/api/tasks/{attempt.TaskId}/images/{attempt.Id}" : null,
@@ -553,7 +552,7 @@ public sealed class KhudhaFlow
                 review = attempt.Review is null ? null : JsonSerializer.Deserialize<ReviewContent>(attempt.Review, KhudhaAi.Json)
             },
             history = tasks.OrderByDescending(t => t.Number).Select(t => new
-                { id = t.Id, number = t.Number, title = ParseTask(t.Json).Title, status = t.Status }),
+                { id = t.Id, number = t.Number, title = (t.Id == task?.Id ? currentContent : null)?.Title ?? ParseTask(t.Json).Title, status = t.Status }),
             messages,
             references = references.Sources
         };
@@ -754,15 +753,16 @@ public sealed class KhudhaFlow
     {
         var saved = ParseTask(task.Json);
         if (field is null) return saved;
-        if (field.Slug == "web-development" && task.Status == "Active")
-        {
-            var software = _catalog.FindExperience(field.Slug)?.Templates.FirstOrDefault(t => t.Difficulty == task.Number)?.Content;
-            if (software is not null) return software;
-        }
         if (task.Status == "Active")
         {
             var revised = _catalog.FindExperience(field.Slug)?.Templates.FirstOrDefault(t => t.Difficulty == task.Number)?.Content;
-            if (revised?.Title == saved.Title) return revised with { Source = saved.Source, StarterCode = saved.StarterCode };
+            if (revised is not null)
+            {
+                if (field.Slug is "web-development" or "identity" || (field.Slug == "ui-ux" && task.Number == 3))
+                    return revised;
+                if (revised.Title == saved.Title)
+                    return revised with { Source = saved.Source, StarterCode = saved.StarterCode };
+            }
         }
         var robot = KhudhaRobot.AppliesTo(field.Slug, task.Number, saved);
         var detective = KhudhaDetective.AppliesTo(field.Slug, task.Number);

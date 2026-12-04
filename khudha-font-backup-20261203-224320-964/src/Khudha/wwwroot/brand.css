@@ -1,0 +1,39 @@
+/* Use the supplied transparent symbol with the accent of its surface. */
+html body .brandmark.brand-symbol {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: var(--purple, #7953b6);
+  transform: none;
+  mask: url("/assets/khudha/brand-symbol.png") center / 138% no-repeat;
+}
+
+html body .footer .brandmark.brand-symbol {
+  background: #caa7f4;
+}
+
+html body .site-header .brand .brandname {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  html body .site-header .brandmark.brand-symbol {
+    width: 24px;
+    height: 24px;
+  }
+
+  html body .site-header .brand .brandname {
+    font-size: 15px;
+  }
+}
+html body .site-header .brand:has(> .brand-symbol) > .brandname {
+  font-size: 16px;
+}
+
+@media (max-width: 760px) {
+  html body .site-header .brand:has(> .brand-symbol) > .brandname {
+    font-size: 14px;
+  }
+}

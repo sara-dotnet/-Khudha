@@ -93,7 +93,7 @@ function validateField(id) {
     stage: 'اختر مرحلتك الدراسية عشان نجهّز لك البداية المناسبة.',
     'major-input': 'حدد التخصص من القائمة، أو اكتب اسمه عشان نبدأ.',
     submission: 'اكتب إجابتك على المهمة أولًا، ثم أرسلها للمراجعة.',
-    question: 'اكتب سؤالك أولًا، ووكيل خُضها يساعدك خطوة بخطوة.'
+    question: 'اكتب سؤالًا عن الخطوة التي تحتاج مساعدة فيها.'
   };
   const field = byId(id);
   const value = field.value.trim();
@@ -314,7 +314,8 @@ function exploreHomeMajor(slug) {
 function displayCopy(value) {
   const commands = {'غيّري':'غيّر','اضغطي':'اضغط','شغّلي':'شغّل','اكتبي':'اكتب','أضيفي':'أضف','حددي':'حدد','استخدمي':'استخدم','راجعي':'راجع'};
   return String(value ?? '').replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0)-1632))
-    .replace(/غيّري|اضغطي|شغّلي|اكتبي|أضيفي|حددي|استخدمي|راجعي/g, word => commands[word]);
+    .replace(/غيّري|اضغطي|شغّلي|اكتبي|أضيفي|حددي|استخدمي|راجعي/g, word => commands[word])
+    .replace(/(?:وكيل|مساعد) خُ?ضها/g, 'رفيقك للتعلّم');
 }
 function list(id, values) {
   byId(id).replaceChildren(...values.map(value => {
@@ -347,7 +348,7 @@ function renderMessages(id, messages, greeting) {
     const bubble = document.createElement('div');
     bubble.className = 'message ' + (message.role === 'user' ? 'user' : 'assistant');
     const speaker = document.createElement('span'); speaker.className = 'speaker';
-    speaker.textContent = message.role === 'user' ? 'أنت' : 'وكيل خُضها';
+    speaker.textContent = message.role === 'user' ? 'أنت' : 'رفيقك للتعلّم';
     const body = document.createElement('span'); body.textContent = message.role === 'user' ? message.content : displayCopy(message.content);
     bubble.append(speaker, body); return bubble;
   }));
@@ -476,7 +477,7 @@ function render(snapshot, allowNewGuestRecord = true) {
   const code = snapshot.inputKind === 'code' || (session.field?.slug === 'web-development' && /HTML/.test(task?.content?.instructions?.join(' ') || ''));
   text('submission-kind', pythonTask ? 'محرر Python' : detectiveTask ? 'تقرير التحقيق' : robotTask ? 'محرر الخوارزمية' : code ? 'الكود كنص' : 'محاولتك كنص');
   byId('submission').dir = pythonTask || code ? 'ltr' : robotTask ? 'rtl' : 'auto';
-  byId('submission').placeholder = pythonTask ? 'name = "اسمك هنا"\nprint("مرحبًا يا " + name)' : robotTask ? 'ابدأ\n[الاتجاه] [عدد الخانات]\n...\nانتهى' : code ? 'اكتب كود HTML هنا…' : 'اكتب محاولتك وخطوات تفكيرك هنا…';
+  byId('submission').placeholder = pythonTask ? 'name = "اسمك هنا"' : robotTask ? 'ابدأ\n[الاتجاه] [عدد الخانات]\n...\nانتهى' : code ? 'اكتب كود HTML هنا…' : 'اكتب محاولتك وخطوات تفكيرك هنا…';
   byId('submission').classList.toggle('text-submission', !code && !robotTask && !pythonTask);
   byId('submission').classList.toggle('robot-code-input', robotTask);
   byId('robot-editor').classList.toggle('is-robot', robotTask);
@@ -505,7 +506,7 @@ function render(snapshot, allowNewGuestRecord = true) {
   const content = task.content;
   text('task-number', `المهمة ${task.number.toLocaleString('en-US')} من ${snapshot.progress.total || snapshot.learningPlan?.taskCount || 3}`);
   text('task-title', content.title);
-  text('task-source', content.source === 'prepared' ? 'مهمة من خطة تجربتك' : content.source === 'template' ? 'مهمة وتلميح محضّران' : content.source === 'guided' ? 'مهمة محضّرة بتلميح الوكيل' : 'جهّزها الوكيل لك');
+  text('task-source', content.source === 'prepared' ? 'مهمة من خطة تجربتك' : content.source === 'template' ? 'مهمة وتلميح محضّران' : content.source === 'guided' ? 'مهمة محضّرة بتلميح من رفيقك للتعلّم' : 'جهّزها لك رفيقك للتعلّم');
   show('fallback-note', content.source === 'template');
   const currentArchitecture = session.field?.slug==='arch' && task.status!=='Completed' && ['arch-site','arch-zones'].includes(studioTask?.fields?.[0]?.type);
   list('instructions', currentArchitecture ? [studioTask.brief,...(studioTask.client||[])] : session.field?.slug==='cs-foundations' ? ['ماذا تتعلم؟ '+window.KhudhaContent.csGoals[task.number-1],...content.instructions] : content.instructions);
@@ -534,7 +535,7 @@ function render(snapshot, allowNewGuestRecord = true) {
     state.studio = window.KhudhaStudio.mount(byId('visual-lab'), session.field.slug, task.number, task.id, value => {
       byId('submission').value = value;
       byId('submission').dispatchEvent(new Event('input'));
-    }, accepted, attempt?.imageUrl, attempt?.submission, task.content.title);
+    }, accepted, attempt?.imageUrl, attempt?.submission, task.content.title, session.id);
   }
   if (interactive) {
     text('task-source', (session.field?.slug==='web-development' ? (window.KhudhaSoftwareConcepts?.titles.includes(task.content.title) ? ['فهم المتطلبات','تتبع السلوك','خطة اختبار'][task.number-1] : ['تنفيذ برمجي','تصحيح خلل','اختبار آلي'][task.number-1]) : ['سهلة','متوسطة','صعبة'][task.number-1])+' · '+studioTask.minutes+' دقيقة');
@@ -588,7 +589,6 @@ function render(snapshot, allowNewGuestRecord = true) {
     list('strengths', strengths); list('improvements', review.improvements);
     show('strengths-section', details.length === 0 && strengths.length > 0);
     show('improvements-section', details.length === 0 && review.improvements.length > 0);
-    text('review-hint', review.hint);
     byId('step-review').classList.add(review.completed ? 'done' : 'current');
   }
   if (task.status === 'Completed') byId('step-next').classList.add('current');
@@ -803,7 +803,7 @@ byId('orientation-question-form').addEventListener('submit', async event => {
   const input = byId('orientation-question');
   const question = input.value.trim();
   if (!question) { notice('اكتب سؤالك أولاً.'); input.focus(); return; }
-  notice(); busy(true, 'يرد وكيل خُضها على سؤالك…');
+  notice(); busy(true, 'يرد رفيقك للتعلّم على سؤالك…');
   try {
     const snapshot = await api('/api/session/chat', { question });
     input.value = '';
@@ -857,7 +857,7 @@ byId('attempt-form').addEventListener('submit',  async event => {
   const requestId = existing && existing.submission === submission && ['Pending', 'Failed'].includes(existing.status)
     ? existing.id : createRequestId();
   state.lastAttempt = { id: requestId, submission, status: 'Pending' };
-  saveDraft(); notice(); busy(true, 'نحفظ محاولتك، والوكيل يراجعها وفق المعايير…');
+  saveDraft(); notice(); busy(true, 'نحفظ محاولتك ونراجعها وفق المعايير…');
   try {
     render(await api(`/api/tasks/${state.taskId}/attempts`, { requestId, submission, image:state.studio?.image() }));
     await updateGuestProgress(state.snapshot);
@@ -881,7 +881,7 @@ byId('question-form').addEventListener('submit', async event => {
   event.preventDefault(); if (state.busy || !state.taskId) return;
   if (!validateField('question')) return;
   const question = byId('question').value.trim();
-  notice(); busy(true, 'الوكيل يفكّر معك في الخطوة التالية…');
+  notice(); busy(true, 'يجهّز رفيقك للتعلّم تلميحًا لك…');
   try {
     render(await api(`/api/tasks/${state.taskId}/hint`, { question, draft: byId('submission').value }));
     byId('question').value = '';

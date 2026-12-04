@@ -306,7 +306,7 @@ function show(){
   if(document.querySelector('#next'))document.querySelector('#next').textContent='إنهاء المهمة وعرض تَقَدُّمي';
   if(!course)return;
   if(step>=1&&step<=3)parent.record(course,step,'active');
-  app.insertAdjacentHTML('beforeend','<aside class="card"><details><summary>مساعد خُضها</summary><p>اختر تلميحًا للمهمة الحالية.</p><button id="hint">أعطني تلميحًا</button> <button id="why">ما المهارة التي أجرّبها؟</button><div id="chat" aria-live="polite"></div></details></aside>');
+  app.insertAdjacentHTML('beforeend','<aside class="card"><details><summary>رفيقك للتعلّم</summary><p>اطلب تلميحًا أو اسأل عن المهارة التي تجرّبها.</p><button id="hint">أعطني تلميحًا</button> <button id="why">ما المهارة التي أجرّبها؟</button><div id="chat" aria-live="polite"></div></details></aside>');
   const skills={cs:['اختبار الشروط','ترتيب التعليمات','تتبّع سبب الخطأ','تصميم قاعدة تعمل في حالات متعددة'],business:['التخطيط','ربط القرار باحتياج العميل','إدارة الميزانية','الموازنة بين السعر والطلب']};
   function reply(question,answer){
     const chat=document.querySelector('#chat');

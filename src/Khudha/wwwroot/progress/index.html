@@ -213,11 +213,13 @@ main .hero label { margin:0; color:var(--ink); }
 .record-links a { color:var(--ink); background:var(--soft); padding:.4rem .8rem; border-radius:.6rem; }
 :is(#comparison,#interests,#experiences-heading) { scroll-margin-top:7rem; }
 @media(max-width:640px){main .hero.split { grid-template-columns:1fr; }}
-</style></head>
+</style>  <link rel="icon" type="image/png" href="/assets/khudha/brand-symbol.png">
+  <link rel="stylesheet" href="/brand.css?v=1">
+</head>
 <body>
 <header class="site-header khudha-home-header"><div class="wrap nav">
   <div class="nav-main">
-    <a class="brand" href="/#home" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark"><span>خ</span></span><span class="brandname">خُضها</span><span class="branden">KHODHA</span></a>
+    <a class="brand" href="/#home" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark brand-symbol" aria-hidden="true"></span><span class="brandname">خُضها</span><span class="branden">KHODHA</span></a>
     <nav class="navlinks" aria-label="التنقل الرئيسي">
       <a class="nav-link" href="/#home">الرئيسية</a>
       <a class="nav-link" href="/#my-experience">تجربتي</a>
@@ -262,7 +264,7 @@ main .hero label { margin:0; color:var(--ink); }
     <section id="interests" class="card chat" aria-labelledby="chat-heading">
       <div class="split"><h2 id="chat-heading">أي الأنشطة تناسب اهتماماتك؟</h2><div class="split"><button id="suggest-button" class="main-action" type="button">اقترح لي مسارًا</button><button id="restart" class="quiet" type="button">ابدأ من جديد</button></div></div>
       <p class="chat-count" id="chat-count" aria-live="polite">الأسئلة 0 من 20</p>
-      <div id="messages" class="messages" role="log" aria-label="المحادثة"></div>
+      <div id="messages" class="messages" role="log" aria-label="محادثة مع رفيقك للتعلّم"></div>
       <form id="chat-form" class="chat-form">
         <label class="sr-only" for="chat-input">اكتب إجابتك</label>
         <textarea id="chat-input" rows="2" maxlength="1000" placeholder="اكتب إجابتك"></textarea>
@@ -605,7 +607,7 @@ function showRecommendations(){
     showResult(best,"ذكرت «"+clue+"» في إجابتك. يمكنك استكشاف هذا الاهتمام في مسار "+best.name+".");
     return;
   }
-  message("خُضها","لو أتيح لك تنفيذ نشاط واحد الآن، فأيّها تختار؟");
+  message("رفيقك للتعلّم","لو أتيح لك تنفيذ نشاط واحد الآن، فأيّها تختار؟");
   for(const path of close){
     action(path.next,()=>{
       step++;
@@ -623,7 +625,7 @@ function askMore(){
   $("choices").replaceChildren();
   $("chat-form").hidden=false;
   const prompt=prompts[step];
-  message("خُضها",prompt);
+  message("رفيقك للتعلّم",prompt);
   updateCounter();
   if (step > 0 || $("stage").value === "university") $("chat-input").focus({preventScroll: true});
 }
@@ -641,7 +643,7 @@ function submitAnswer(event){
   $("choices").replaceChildren();
   if(step>=MAX_QUESTIONS-1){
     $("chat-form").hidden=true;
-    message("خُضها","يمكنك الآن طلب اقتراحك.");
+    message("رفيقك للتعلّم","يمكنك الآن طلب اقتراحك.");
     return;
   }
   askMore();
@@ -657,7 +659,7 @@ function resetChat(){
   $("chat-form").hidden=true;
   $("suggest-button").disabled=true;
   if($("stage").value==="university"){
-    message("خُضها","ما تخصصك؟");
+    message("رفيقك للتعلّم","ما تخصصك؟");
     for(const [major,label] of Object.entries(majors)){
       action(label,()=>{
         answers.major=major;

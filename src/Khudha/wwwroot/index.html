@@ -8,13 +8,14 @@
   <link rel="stylesheet" href="/styles.css?v=high-2">
   <script src="/robot-maze.js?v=robot-arabic-natural-v4" defer></script>
   <script src="/detective-lab.js?v=detective-lab-1" defer></script>
-  <script src="/python-intro.js?v=python-intro-1" defer></script>
+  <script src="/python-intro.js?v=python-intro-2" defer></script>
   <link rel="stylesheet" href="/visual-lab.css?v=poster-1"><script defer src="/visual-lab.js?v=poster-1"></script>
-  <link rel="stylesheet" href="/curriculum.css?v=high-2"><link rel="stylesheet" href="/architecture-lab.css?v=arch-refine-3"><script defer src="/architecture-lab.js?v=alexandria-1"></script><link rel="stylesheet" href="/graphic-lab.css?v=graphic-2"><script defer src="/graphic-lab.js?v=feedback-4"></script><script defer src="/curriculum-data.js?v=concepts-1"></script><script defer src="/curriculum.js?v=concepts-1"></script>
+  <link rel="stylesheet" href="/curriculum.css?v=high-2"><link rel="stylesheet" href="/architecture-lab.css?v=arch-refine-3"><script defer src="/architecture-lab.js?v=alexandria-1"></script><link rel="stylesheet" href="/graphic-lab.css?v=graphic-2"><script defer src="/graphic-lab.js?v=feedback-4"></script><script defer src="/curriculum-data.js?v=design-project-1"></script><script defer src="/curriculum.js?v=design-project-1"></script>
   <script src="/guest-progress.js?v=graphic-2" defer></script>
 <script defer src="/software-lab.js?v=software-1"></script>
 <script defer src="/software-concepts.js?v=concepts-1"></script>
-  <script src="/app.js?v=completion-1" defer></script>
+  <script defer src="/design-project.js?v=1"></script>
+  <script src="/app.js?v=learning-companion-1" defer></script>
 <link rel="stylesheet" href="/auth.css?v=5">
 <script src="/auth-dialog.js?v=password-advice-1" defer></script>
 <link rel="stylesheet" href="/home-refinement.css?v=2">
@@ -40,11 +41,24 @@
 <link rel="stylesheet" href="/journey.css?v=home-transition-1">
 <link rel="stylesheet" href="/projects/projects.css?v=1">
   <link rel="stylesheet" href="/completion.css?v=1">
+  <link rel="stylesheet" href="/design-project.css?v=1">
+<style>
+html body #task-chat .assistant-heading h2 { font-size: 19px !important; line-height: 1.5 !important; }
+html body #task-chat .assistant-heading p { font-size: 14px !important; line-height: 1.7; }
+html body #task-chat .message { font-size: 15px; line-height: 1.85; }
+html body #task-chat .question-form textarea,
+html body #task-chat .question-form .button { font-size: 15px !important; }
+@media (max-width: 760px) {
+  html body #task-chat .question-form textarea { font-size: 16px !important; }
+}
+</style>
+  <link rel="icon" type="image/png" href="/assets/khudha/brand-symbol.png">
+  <link rel="stylesheet" href="/brand.css?v=1">
 </head>
 <body>
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
   <header class="site-header khudha-home-header"><div class="wrap nav">
-    <div class="nav-main"><button id="brand-home" class="brand" type="button" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark"><span>خ</span></span><span class="brandname">خُضها</span><span class="branden">KHODHA</span></button>
+    <div class="nav-main"><button id="brand-home" class="brand" type="button" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark brand-symbol" aria-hidden="true"></span><span class="brandname">خُضها</span><span class="branden">KHODHA</span></button>
       <nav id="main-navigation" class="navlinks" aria-label="التنقل الرئيسي">
         <a id="home-nav" class="nav-link active" href="/#home">الرئيسية</a>
         <a id="experience-nav" class="nav-link" href="/#my-experience">تجربتي</a>
@@ -65,7 +79,7 @@
 
     <div class="feature-copy">
       <h1 id="feature-heading"><span class="headline-line">لا تختر مستقبلك</span> <span class="headline-line">من وصفه. <em>خُضه.</em></span></h1>
-      <p>اكتشف التخصصات والمسارات المهنية من الداخل، عبر مهام عملية تشبه العمل الحقيقي ومساعد ذكي يرافقك خطوة بخطوة.</p>
+      <p>اكتشف التخصصات والمسارات المهنية من الداخل، عبر مهام عملية تشبه العمل الحقيقي ويرافقك فيها رفيقك للتعلّم.</p>
       <div class="feature-actions"><a class="btn" href="#start-section">ابدأ تجربتك <span aria-hidden="true">←</span></a><a class="btn white" href="#how">كيف تعمل المنصة</a></div>
     </div>
     <dl class="feature-stats" aria-label="التجارب المتاحة">
@@ -80,7 +94,7 @@
         <div id="resume-banner" class="resume-banner" hidden><div><strong>تجربتك بانتظارك</strong><p id="resume-description"></p></div><button id="resume-button" type="button" class="button secondary">متابعة التجربة <span>←</span></button></div>
 
         <section id="start-section" class="start-section" aria-labelledby="start-heading">
-          <div><p class="eyebrow">خطوتك الأولى</p><h2 id="start-heading">أي تخصص أو مسار تودّ استكشافه؟</h2><p class="muted">تعرّف على المجال، واسأل وكيلك، ثم خُض التجربة بنفسك.</p></div>
+          <div><p class="eyebrow">خطوتك الأولى</p><h2 id="start-heading">أي تخصص أو مسار تودّ استكشافه؟</h2><p class="muted">تعرّف على المجال، واسأل رفيقك للتعلّم، ثم خُض التجربة بنفسك.</p></div>
           <form id="start-form" novalidate class="start-form">
             <div class="field">
               <label id="stage-heading" for="stage-trigger">مرحلتك الدراسية</label>
@@ -109,7 +123,7 @@
       </div>
 
       <section id="home-discovery" class="discovery-section" aria-labelledby="discovery-title">
-        <div class="discovery-intro"><span class="eyebrow">بداية لطلاب الثانوية</span><h2 id="discovery-title">لم تقرر من أين تبدأ؟</h2><p>ابدأ بخمسة أسئلة قصيرة عن الأنشطة التي تثير اهتمامك، وحدّد تخصصًا تبدأ بتجربته.</p><button id="discovery-start" class="button primary" type="button" aria-expanded="false" aria-controls="discovery-workspace">ساعدني على اختيار البداية <span aria-hidden="true">←</span></button><p class="discovery-caption">لا تحتاج إلى معرفة ميولك مسبقًا.</p></div>
+        <div class="discovery-intro"><span class="eyebrow">بداية لطلاب الثانوية</span><h2 id="discovery-title">لم تقرر من أين تبدأ؟</h2><p>أجب عن خمسة أسئلة قصيرة ليقترح عليك رفيقك للتعلّم تخصصًا تبدأ بتجربته.</p><button id="discovery-start" class="button primary" type="button" aria-expanded="false" aria-controls="discovery-workspace">ساعدني على اختيار البداية <span aria-hidden="true">←</span></button><p class="discovery-caption">لا تحتاج إلى معرفة ميولك مسبقًا.</p></div>
         <div id="discovery-workspace" hidden>
           <div class="discovery-toolbar"><span id="discovery-count" class="small"></span><button id="discovery-reset" class="discovery-link" type="button">ابدأ من جديد</button></div>
           <div id="discovery-question-area"><h3 id="discovery-question" tabindex="-1"></h3><p class="discovery-caption">اختر الأقرب إليك أو اكتب إجابتك. لا توجد إجابة صحيحة أو خاطئة.</p>
@@ -169,7 +183,7 @@
   </div>
   <div id="major-detail-arch" class="major-preview-details" hidden><p><strong>وظائف:</strong> معماري، مصمم داخلي، مصمم حضري.</p><p>قد يناسبك إذا تلاحظ كيف يؤثر الضوء وتوزيع الأثاث على المكان.</p></div>
 </article></div></section>
-      <section class="ai-section"><div class="ai-block"><div class="ai-copy"><div class="label">03 / ذكاء يرافق التجربة</div><h2>توجيه واضح،<br>في كل خطوة من رحلتك.</h2><p>مساعد خُضها يفهم المهمة التي تعمل عليها، يقترح نقطة البداية، ويقدم تلميحات عند الحاجة، ويراجع محاولتك وفق خطوات واضحة.</p><a class="btn" href="#start-section">ابدأ تجربتك <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 7-10 10M7 7v10h10"/></svg></a></div><div class="ai-stack"><div class="ai-feature"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 6.3L21 12l-6.3 2.7L12 21l-2.7-6.3L3 12l6.3-2.7L12 3Z"/></svg></span><div><h3>بداية واضحة</h3><p>مهمة افتتاحية تناسب المسار والمرحلة.</p></div></div><div class="ai-feature"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-6 3h6M8 14a7 7 0 1 1 8 0l-1 4H9l-1-4Z"/></svg></span><div><h3>تلميحات في الوقت الصحيح</h3><p>إرشاد يساعدك على التقدم دون أن ينفذ المهمة بدلًا منك.</p></div></div><div class="ai-feature"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="10" r="3"/><path d="M7 18c0-5 10-5 10 0"/></svg></span><div><h3>مراجعة تساعدك تتقدم</h3><p>نقاط قوة وتحسينات وخطوة مقترحة بعدها.</p></div></div></div></div></section>
+      <section class="ai-section"><div class="ai-block"><div class="ai-copy"><div class="label">03 / ذكاء يرافق التجربة</div><h2>رفيقك للتعلّم</h2><p>اسأله عن المهمة وخذ تلميحًا يساعدك على إكمالها. وبعد إرسال محاولتك، تحصل على مراجعة وفق معايير المهمة.</p><a class="btn" href="#start-section">ابدأ تجربتك <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 7-10 10M7 7v10h10"/></svg></a></div><div class="ai-stack"><div class="ai-feature"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 6.3L21 12l-6.3 2.7L12 21l-2.7-6.3L3 12l6.3-2.7L12 3Z"/></svg></span><div><h3>بداية واضحة</h3><p>مهمة افتتاحية تناسب المسار والمرحلة.</p></div></div><div class="ai-feature"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-6 3h6M8 14a7 7 0 1 1 8 0l-1 4H9l-1-4Z"/></svg></span><div><h3>تلميحات في الوقت الصحيح</h3><p>إرشاد يساعدك على التقدم دون أن ينفذ المهمة بدلًا منك.</p></div></div><div class="ai-feature"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="10" r="3"/><path d="M7 18c0-5 10-5 10 0"/></svg></span><div><h3>مراجعة تساعدك تتقدم</h3><p>نقاط قوة وتحسينات وخطوة مقترحة بعدها.</p></div></div></div></div></section>
 
       <section class="value"><div class="value-panel"><div><div class="label">04 / قرار مبني على تجربة</div><h2>اعرف ما يناسبك قبل أن تلتزم به.</h2><p>اسم التخصص لا يخبرك كيف يبدو يوم العمل فيه. خُضها تمنحك مساحة آمنة لتجربة أدوار مختلفة، واكتشاف ما يثير فضولك وما تريد تطويره.</p></div><blockquote class="quote">«أفضل طريقة لمعرفة إن كان هذا المجال لك، هي أن تجرّب التفكير والعمل داخله.»</blockquote></div></section>
     </section>
@@ -189,12 +203,12 @@
           <section id="tracks-section" class="card tracks-section" aria-labelledby="tracks-heading" hidden>
             <p class="eyebrow">مسارات داخل تخصصك</p>
             <h2 id="tracks-heading">أي مسار ودّك تخوضه؟</h2>
-            <p id="tracks-help" class="muted small">تعرّف على الخيارين واسأل الوكيل، ثم اختر المسار الذي تريد تجربته.</p>
+            <p id="tracks-help" class="muted small">تعرّف على الخيارين واسأل رفيقك للتعلّم، ثم اختر المسار الذي تريد تجربته.</p>
             <div id="track-options" class="track-options" role="group" aria-labelledby="tracks-heading"></div>
           </section>
           <section class="card orientation-assistant" aria-labelledby="orientation-assistant-heading">
-            <div class="assistant-heading"><span class="assistant-symbol" aria-hidden="true">✦</span><div><h2 id="orientation-assistant-heading">اسأل عن التخصص أو المسار</h2><p>يمكنك الاستفسار قبل بدء أول مهمة.</p></div></div>
-            <div id="orientation-messages" class="messages" role="log" aria-label="محادثة ما قبل المهمة" aria-live="polite"></div>
+            <div class="assistant-heading"><span class="assistant-symbol" aria-hidden="true">✦</span><div><h2 id="orientation-assistant-heading">رفيقك للتعلّم</h2><p>اسأله عن التخصص أو المسار قبل أن تبدأ.</p></div></div>
+            <div id="orientation-messages" class="messages" role="log" aria-label="محادثة مع رفيقك للتعلّم قبل المهمة" aria-live="polite"></div>
             <form id="orientation-question-form" novalidate class="question-form">
               <label class="sr-only" for="orientation-question">سؤالك قبل بدء المهمة</label>
               <textarea id="orientation-question" rows="2" maxlength="1000" required placeholder="ما الذي تريد فهمه عن التجربة؟"></textarea>
@@ -270,17 +284,17 @@
           </section>
           <section id="python-lab" class="card python-lab" aria-labelledby="python-heading" hidden>
             <div class="card-top python-head"><div><p class="eyebrow">مختبر البرمجة / المهمة CS-03</p><h2 id="python-heading">اكتب أول برنامج لك</h2></div><span class="small-badge">Python للمبتدئين</span></div>
-            <p class="python-intro">عدّل الكود الجاهز في <strong>محرر Python</strong> الموجود أسفل هذه البطاقة. غيّر <code>اسمك هنا</code> إلى اسم تختاره (يمكنك استخدام اسم مستعار)، وشاهد كيف تعرض <code>print</code> الترحيب به.</p>
+            <p class="python-intro">أكمل برنامج الترحيب في <strong>محرر Python</strong> ثم جرّب تشغيله.</p>
             <div class="python-steps"><span><b>1</b> عرّف الاسم في <code>name</code></span><span><b>2</b> استخدم <code>print</code></span><span><b>3</b> شغّل وشاهد النتيجة</span></div>
             <div class="python-preview"><div class="python-preview-title"><span class="python-preview-dot"></span><strong>نافذة المخرجات</strong><span class="python-console-label">Output</span></div><pre id="python-output" class="python-output" role="status" aria-live="polite" data-tone="neutral">نافذة المخرجات جاهزة. غيّر الاسم في الكود ثم اضغط تشغيل.</pre></div>
             <div class="python-controls"><p>لا تحتاج تثبيت Python. المحاكاة تدعم <code>name = "..."</code> و <code>print("..." + name)</code> فقط؛ ولا تشغّل برامج خارج هذه الأوامر.</p><button id="python-run" class="button secondary" type="button">▶ شغّل البرنامج</button></div>
           </section>
           <section class="card" id="visual-lab" hidden><div class="lab-input"></div><div class="lab-preview"></div><p role="status"></p></section><section id="submission-card" class="card submission-card"><div class="card-top"><h2>خُض المحاولة</h2><span id="submission-kind" class="muted small">محاولتك كنص</span></div><p id="submission-help" class="muted small">اكتب محاولتك هنا، واستخدم بيانات خيالية.</p><form id="attempt-form" novalidate><label class="sr-only" for="submission">نص محاولتك</label><div id="robot-editor" class="robot-editor"><div id="robot-line-numbers" class="robot-line-numbers" aria-hidden="true"></div><textarea id="submission" aria-describedby="submission-error" maxlength="10000" rows="8" dir="auto" spellcheck="false" placeholder="اكتب محاولتك هنا…" required></textarea></div><p id="submission-error" class="field-error" role="alert" hidden></p><div class="submission-footer"><span id="draft-status" class="muted small">تُحفظ المسودة في هذا المتصفح.</span><button id="review-button" class="button primary" type="submit">راجع محاولتي <span>←</span></button></div></form><div id="saved-status" class="inline-note" hidden></div></section>
-          <section id="review-card" class="card review-card" aria-live="polite" hidden><div class="card-top"><h2>مراجعة محاولتك</h2><span id="review-status" class="small-badge"></span></div><p class="muted small">ملاحظات إرشادية وفق معايير المهمة.</p><ol id="criterion-results" class="criterion-results" aria-label="نتيجة كل معيار" hidden></ol><div id="strengths-section"><h3 class="small-heading">ما أنجزته</h3><ul id="strengths" class="feedback-list positive"></ul></div><div id="improvements-section"><h3 class="small-heading">خطوتك للتحسين</h3><ul id="improvements" class="feedback-list"></ul></div><p id="review-hint" class="review-hint"></p></section>
+          <section id="review-card" class="card review-card" aria-live="polite" hidden><div class="card-top"><h2>مراجعة محاولتك</h2><span id="review-status" class="small-badge"></span></div><p class="muted small">ملاحظات إرشادية وفق معايير المهمة.</p><ol id="criterion-results" class="criterion-results" aria-label="نتيجة كل معيار" hidden></ol><div id="strengths-section"><h3 class="small-heading">ما أنجزته</h3><ul id="strengths" class="feedback-list positive"></ul></div><div id="improvements-section"><h3 class="small-heading">خطوتك للتحسين</h3><ul id="improvements" class="feedback-list"></ul></div></section>
           <div id="next-card" class="next-card" hidden><div><h3>خطوة أنجزتها، وتجربة تنتظرك</h3><p class="muted small">محاولتك ومراجعتها محفوظتان. واصل على ما تعلمته.</p></div><a class="button secondary" href="/progress/?result=1">عرض تَقَدُّمي</a><button id="next-button" class="button primary" type="button">المهمة التالية <span>←</span></button></div>
           <section id="course-complete-card" class="card course-complete-card" hidden><p class="eyebrow">أكملت تجربة التعلم</p><h2>خطوات أنجزتها، وفكرة أوضح عن المجال</h2><p class="muted small">راجع نتيجة تجربتك أو ابدأ استكشاف تخصص أو مسار آخر.</p><a class="button primary" href="/progress/?result=1">عرض نتيجة تجربتي</a><button id="finish-experience" class="button secondary" type="button">استكشف تجربة أخرى <span>←</span></button></section>
         </div>
-        <aside class="assistant-column"><section id="task-chat" class="card assistant-card" hidden><div class="assistant-heading"><span class="assistant-symbol">✦</span><div><h2>مساعد المهمة</h2><p><span class="status-dot"></span> شرح وتلميح، خطوة بخطوة</p></div></div><div id="messages" class="messages" role="log" aria-label="محادثة مساعد المهمة" aria-live="polite"></div><form id="question-form" novalidate class="question-form"><label class="sr-only" for="question">سؤالك للوكيل</label><textarea id="question" aria-describedby="question-error" rows="2" maxlength="1000" required placeholder="اسأل عن خطوة ما فهمتها…"></textarea><p id="question-error" class="field-error" role="alert" hidden></p><button id="ask-button" class="button secondary" type="submit">أرسل سؤالي <span>←</span></button></form></section><section class="card history-card"><p class="eyebrow">خطوات خضتها</p><ul id="history" class="history"></ul></section></aside>
+        <aside class="assistant-column"><section id="task-chat" class="card assistant-card" hidden><div class="assistant-heading"><span class="assistant-symbol">✦</span><div><h2>رفيقك للتعلّم</h2><p><span class="status-dot"></span> اسأله عن المهمة وخذ تلميحًا يساعدك على إكمالها.</p></div></div><div id="messages" class="messages" role="log" aria-label="محادثة مع رفيقك للتعلّم أثناء المهمة" aria-live="polite"></div><form id="question-form" novalidate class="question-form"><label class="sr-only" for="question">سؤالك إلى رفيقك للتعلّم</label><textarea id="question" aria-describedby="question-error" rows="2" maxlength="1000" required placeholder="اسأل عن خطوة ما فهمتها…"></textarea><p id="question-error" class="field-error" role="alert" hidden></p><button id="ask-button" class="button secondary" type="submit">أرسل سؤالي <span>←</span></button></form></section><section class="card history-card"><p class="eyebrow">خطوات خضتها</p><ul id="history" class="history"></ul></section></aside>
       </div>
       <details class="references"><summary>مراجع التجربة</summary><ul id="references"></ul></details>
       </div>
@@ -291,12 +305,12 @@
     <h2 id="experience-empty-title">تجربتي</h2>
     <p>اختر تخصصًا لتبدأ تجربتك.</p><a class="btn" href="/#start-section">اختر تخصصك</a>
   </section>
-  <footer class="footer"><div class="wrap"><div class="foot-top"><div><button id="footer-home" class="brand" type="button" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark"><span>خ</span></span><span class="brandname">خُضها</span><span class="branden">KHODHA</span></button><p>تجارب عملية تساعدك على فهم التخصصات والمسارات، وتكوين فكرة أوضح عن المجال الذي تريد خوضه.</p></div></div><div class="foot-bottom"><span>© 2026 خُضها. تجربة تبدأ بخطوة.</span><span>سارة لطفي بلفقية · سارة زكي باوادي</span></div></div></footer>
+  <footer class="footer"><div class="wrap"><div class="foot-top"><div><button id="footer-home" class="brand" type="button" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark brand-symbol" aria-hidden="true"></span><span class="brandname">خُضها</span><span class="branden">KHODHA</span></button><p>تجارب عملية تساعدك على فهم التخصصات والمسارات، وتكوين فكرة أوضح عن المجال الذي تريد خوضه.</p></div></div><div class="foot-bottom"><span>© 2026 خُضها. تجربة تبدأ بخطوة.</span><span>سارة لطفي بلفقية · سارة زكي باوادي</span></div></div></footer>
 <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title">
   <div class="auth-shell">
   <div class="auth-inner">
     <button type="button" id="auth-close" class="auth-close" aria-label="إغلاق">×</button>
-    <span class="brandmark" aria-hidden="true"><span>خ</span></span>
+    <span class="brandmark brand-symbol" aria-hidden="true"></span>
     <h2 id="auth-title">تسجيل الدخول</h2>
     <p id="auth-intro">ادخل إلى حسابك وكمّل من حيث وقفت.</p>
     <form id="auth-form">
@@ -317,7 +331,7 @@
     <button type="button" id="auth-guest" class="auth-guest">المتابعة كزائر</button>
   </div>
   <aside class="auth-visual">
-    <div class="auth-brand"><span class="brandmark" aria-hidden="true"><span>خ</span></span> خُضها</div>
+    <div class="auth-brand"><span class="brandmark brand-symbol" aria-hidden="true"></span> خُضها</div>
     <div class="auth-visual-copy">
       <h3>جرّب التخصص<br>قبل ما تختاره.</h3>
       <p>مهام قصيرة تقرّبك من طبيعة العمل في كل مجال.</p>
