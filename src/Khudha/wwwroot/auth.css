@@ -1,0 +1,66 @@
+.auth-nav { display:inline-flex; align-items:center; gap:8px; padding:8px 13px; border:1px solid var(--line); border-radius:99px; background:var(--paper); color:var(--purple); font-weight:700; white-space:nowrap; }
+.auth-nav[hidden], .auth-dialog [hidden] { display:none; }
+.auth-avatar { display:grid; place-items:center; width:25px; height:25px; background:var(--soft); border-radius:50%; }
+.auth-dialog { width:min(900px,calc(100% - 32px)); max-height:calc(100dvh - 28px); padding:0; border:1px solid var(--line); border-radius:26px; color:var(--ink); background:var(--paper); box-shadow:0 20px 75px #19161f40; }
+.auth-dialog::backdrop { background:#19161f70; backdrop-filter:blur(7px); }
+body:has(.auth-dialog[open]) { overflow:hidden; }
+.auth-shell { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); }
+.auth-inner {
+  position:relative;
+  z-index:1;
+  padding:clamp(24px,4vw,45px);
+  background:var(--paper);
+  border-inline-end:1px solid var(--line);
+}
+.auth-visual {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  position:relative;
+  overflow:hidden;
+  padding:36px 28px;
+  color:var(--purple);
+  background:#fff;
+}
+.auth-brand { display:flex; align-items:center; gap:10px; font-size:20px; font-weight:750; }
+.auth-brand .brandmark { background:var(--purple); color:var(--paper); }
+.auth-visual-copy { margin-block-start:26px; }
+.auth-visual-copy h3 { font-size:clamp(28px,4vw,41px); line-height:1.25; }
+.auth-visual-copy p { color:var(--ink); margin-block-start:10px; }
+.auth-illustration { display:block; width:100%; max-height:330px; object-fit:contain; border-radius:22px; margin-block-start:18px; }
+@media(max-width:680px) {
+  .auth-dialog { max-width:475px; }
+  .auth-shell { display:flex; flex-direction:column-reverse; }
+  .auth-inner { border-inline-end:none; border-block-start:1px solid var(--line); }
+  .auth-visual { min-height:132px; padding:18px 22px; }
+  .auth-brand { font-size:15px; }
+  .auth-brand .brandmark { width:27px; height:27px; }
+  .auth-visual-copy { margin-block-start:9px; max-width:58%; }
+  .auth-visual-copy h3 { font-size:20px; }
+  .auth-visual-copy p { display:none; }
+  .auth-illustration { position:absolute; width:40%; max-height:116px; inset-inline-end:4%; bottom:8px; margin:0; border-radius:12px; }
+
+}
+.auth-inner h2 { font-size:clamp(25px,5vw,33px); margin:12px 0 3px; }
+.auth-inner p { color:var(--ink); }
+.auth-inner .brandmark { background:var(--purple); color:white; }
+.auth-close { position:absolute; inset-block-start:15px; inset-inline-end:15px; border-radius:50%; width:36px; height:36px; font-size:24px; line-height:1; background:var(--soft); }
+#auth-form { display:grid; gap:12px; margin-block:19px 14px; }
+#auth-form label { display:grid; gap:4px; font-weight:600; }
+#auth-form input { width:100%; min-height:46px; padding:9px 12px; border:1px solid var(--line); border-radius:11px; color:var(--ink); background:var(--bg); font-size:16px; }
+.auth-password { position:relative; }
+.auth-password input { padding-left:50px !important; }
+.auth-password button { position:absolute; left:5px; top:5px; bottom:5px; background:transparent; color:var(--purple); font-weight:700; }
+.auth-primary { min-height:47px; border-radius:12px; background:var(--purple); color:white; font-weight:700; }
+#auth-error { padding:8px 12px; background:var(--soft); border-inline-start:3px solid var(--purple); }
+.auth-switch { border-top:1px solid var(--line); padding-top:12px; text-align:center; }
+.auth-switch button,.auth-guest { background:transparent; color:var(--purple); font-weight:700; }
+.auth-guest { display:block; margin:6px auto 0; }
+@media(max-width:500px) { .nav-actions .header-cta { display:none; } }
+#auth-form label[hidden] { display:none; }
+
+#auth-reveal { display:grid; place-items:center; width:38px; border-radius:8px; }
+#auth-reveal:hover { background:var(--soft); }
+#auth-reveal .auth-eye-open,
+#auth-reveal[aria-pressed="true"] .auth-eye-closed { display:none; }
+#auth-reveal[aria-pressed="true"] .auth-eye-open { display:block; }

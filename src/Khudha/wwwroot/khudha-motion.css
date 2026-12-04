@@ -1,0 +1,31 @@
+/* Decorative motion never controls whether the page's content is visible. */
+html, html:focus-within { scroll-behavior: auto !important; }
+html:has(dialog[open]) { overflow: hidden; }
+.khudha-motion-ambient {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  z-index: 0; opacity: .9;
+}
+.khudha-motion-glow {
+  position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(ellipse, #dfc8ff70, #ffffff00 70%);
+}
+.khudha-motion-glow:first-child { inset: -35% auto auto -12%; }
+.khudha-motion-glow:last-child {
+  inset: auto -10% -50% auto;
+  background: radial-gradient(ellipse, #bd93f080, #7953b600 70%);
+}
+#home-view .feature-image:has(.khudha-motion-ambient) img { position: relative; z-index: 1; }
+.khudha-motion-word { vertical-align: baseline; }
+@media (prefers-reduced-motion: reduce) {
+  html, html.lenis, html:focus-within { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .khudha-motion-ambient { display: none !important; }
+  button:hover, .major-preview:hover, .track-card:hover { transform: none !important; }
+}
+
+html body .site-header .navlinks { column-gap: clamp(18px, 2vw, 36px); }
+@media(max-width:600px){html body .site-header .navlinks { column-gap:clamp(6px, 2vw, 12px); }}

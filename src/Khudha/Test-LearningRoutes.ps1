@@ -1,6 +1,6 @@
 param([string]$KhudhaBaseUrl = "http://localhost:5174")
 
-# Runs against the real local server. Creates six isolated anonymous test sessions.
+# Runs against the real local server. Creates twelve isolated anonymous test sessions.
 # Does not change browser cookies and does not call Gemini or create attempts.
 $khudhaCases = @(
     @{ Stage = "graduate"; Major = "computer-science"; Track = $null; Expected = "cs-foundations" },
@@ -8,11 +8,17 @@ $khudhaCases = @(
     @{ Stage = "university"; Major = "computer-science"; Track = "web-development"; Expected = "web-development" },
     @{ Stage = "university"; Major = "computer-science"; Track = "data-analysis"; Expected = "data-analysis" },
     @{ Stage = "university"; Major = "business-administration"; Track = "marketing"; Expected = "marketing" },
-    @{ Stage = "university"; Major = "business-administration"; Track = "operations"; Expected = "operations" }
+    @{ Stage = "university"; Major = "business-administration"; Track = "operations"; Expected = "operations" },
+    @{ Stage = "graduate"; Major = "graphic"; Track = $null; Expected = "graphic" },
+    @{ Stage = "university"; Major = "graphic"; Track = "identity"; Expected = "identity" },
+    @{ Stage = "university"; Major = "graphic"; Track = "ui-ux"; Expected = "ui-ux" },
+    @{ Stage = "graduate"; Major = "arch"; Track = $null; Expected = "arch" },
+    @{ Stage = "university"; Major = "arch"; Track = "interiors"; Expected = "interiors" },
+    @{ Stage = "university"; Major = "arch"; Track = "urban"; Expected = "urban" }
 )
 
 $khudhaCatalog = Invoke-RestMethod -Uri "$KhudhaBaseUrl/api/catalog" -ErrorAction Stop
-if (@($khudhaCatalog).Count -ne 2) { throw "Expected exactly two majors." }
+if (@($khudhaCatalog).Count -ne 4) { throw "Expected four majors." }
 $khudhaResults = foreach ($khudhaCase in $khudhaCases) {
     $khudhaBody = @{ stage = $khudhaCase.Stage; majorSlug = $khudhaCase.Major } | ConvertTo-Json -Compress
     $khudhaResult = Invoke-RestMethod -Method Post -Uri "$KhudhaBaseUrl/api/session" `
@@ -46,4 +52,4 @@ $khudhaResults = foreach ($khudhaCase in $khudhaCases) {
     }
 }
 $khudhaResults | Format-Table -AutoSize
-Write-Host "PASS: six real session routes and matching three-task lessons. Gemini was not called."
+Write-Host "PASS: twelve real session routes and matching three-task lessons. Gemini was not called."

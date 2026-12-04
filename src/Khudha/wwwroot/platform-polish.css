@@ -1,0 +1,66 @@
+/* Preserve the inner navbar capsule while removing the outer glass effect. */
+html[data-theme] body .site-header.khudha-home-header {
+  background: var(--bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+html[data-theme] body:has(#home-view:not([hidden])) .site-header.khudha-home-header {
+  background: transparent !important;
+}
+.khudha-home-header .nav { box-shadow: 0 4px 16px #24173418; }
+
+/* A small size reduction; retain Alexandria and the existing palette. */
+html body, html body.profile-page { font-size: 16px; }
+#home-view .feature-copy #feature-heading {
+  font-size: clamp(25px, 2.4vw, 32px);
+  line-height: 1.6;
+}
+#home-view .feature-copy > p { font-size: 15px; line-height: 1.85; }
+.studio-intro, .studio-lab, .studio-track { font-size: 16px; }
+#experience-view :is(p,li,button,input,textarea,select,label,legend,small,summary,.small,.eyebrow,.small-badge,.track-state,.track-description,.track-example,.track-fit,.track-skills,.stage-label),
+#experience-view .studio-track span { font-size: 16px; }
+#experience-view .track-name { font-size: 20px; line-height: 1.6; }
+#experience-view .studio-lab h3 { font-size: 22px; line-height: 1.6; }
+
+/* Contain the entire artwork, including at the narrower track-card breakpoint. */
+#experience-view .track-card {
+  display: flex; flex-direction: column; align-items: stretch;
+  min-width: 0; gap: 14px; padding: 18px;
+}
+#experience-view .track-card .track-art {
+  display: flex; justify-content: center; align-items: center;
+  flex: none; grid-column: auto; grid-row: auto;
+  height: clamp(170px, 18vw, 250px); min-height: 0;
+  margin: -18px -18px 2px; border-radius: 12px 12px 0 0;
+  overflow: hidden; background: #b08ada;
+}
+#experience-view .track-card .track-art img {
+  display: block; width: auto; max-width: 100%; height: 100%;
+  object-fit: contain; object-position: center;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+#experience-view .track-card > :not(.track-art) { min-width: 0; }
+#experience-view .studio-track > span { margin-block: 0 14px; }
+#experience-view .studio-track > span:last-child { margin-bottom: 0; }
+#experience-view .studio-track b { margin-bottom: 5px; }
+
+.logout-confirm {
+  width: min(440px, calc(100% - 32px)); box-sizing: border-box;
+  border: 1px solid var(--line, #ded7e5); border-radius: 22px;
+  padding: 26px; background: var(--paper, #fff); color: var(--ink, #25222c);
+  box-shadow: 0 20px 60px #0003; font-family: inherit; text-align: start;
+}
+.logout-confirm::backdrop { background: #15131a88; }
+.logout-confirm h2 { font-size: 22px; line-height: 1.6; margin: 0 0 12px; }
+.logout-confirm p { font-size: 16px; line-height: 1.9; margin: 0; color: var(--muted, #756d7f); }
+.logout-confirm-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.logout-confirm-actions button {
+  flex: 1 1 150px; min-height: 46px; padding: 10px 14px;
+  font: inherit; font-size: 16px; border: 1px solid var(--line, #ded7e5);
+  border-radius: 12px; cursor: pointer;
+}
+.logout-confirm-primary { background: #7953b6; color: #fff; }
+.logout-confirm-cancel { background: var(--paper, #fff); color: var(--ink, #25222c); }
+body:has(.logout-confirm[open]) { overflow: hidden; }

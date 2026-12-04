@@ -76,7 +76,7 @@
     const distances = new Set();
     let implicitOneStep = false;
     if (words.length > 35 || words.some(w => forbiddenWords.has(w)))
-      return { error: `السطر ${lineNumber}: التعليمة ملتبسة. اكتبي اتجاهًا ومسافة واضحين.` };
+      return { error: `السطر ${lineNumber}: التعليمة ملتبسة. اكتب اتجاهًا ومسافة واضحين.` };
     for (const word of words) {
       const direction = getDirection(word);
       if (direction) directions.add(direction);

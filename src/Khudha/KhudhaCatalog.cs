@@ -31,8 +31,8 @@ public sealed class KhudhaCatalog
         var path = Path.Combine(environment.ContentRootPath, "Content", "catalog.json");
         _data = JsonSerializer.Deserialize<CatalogDefinition>(File.ReadAllText(path), KhudhaAi.Json)
             ?? throw new InvalidOperationException("The Khudha catalog is missing or invalid.");
-        if (_data.Majors.Length != 2 || _data.Majors.Select(m => m.Slug).Distinct().Count() != 2)
-            throw new InvalidOperationException("The prototype must contain two distinct majors.");
+        if (_data.Majors.Length == 0 || _data.Majors.Select(m => m.Slug).Distinct().Count() != _data.Majors.Length)
+            throw new InvalidOperationException("The prototype must contain distinct majors.");
         foreach (var experience in _data.Experiences)
         {
             if (experience.Templates.Length != 3 || experience.References.Length == 0 ||

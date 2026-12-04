@@ -12,7 +12,7 @@ public sealed record StartInput(string Stage, string? Major = null, string? Majo
 public sealed record TrackInput(string TrackSlug);
 public sealed record ExploreInput(string Question);
 public sealed record TaskStartInput(string? LessonSlug = null);
-public sealed record AttemptInput(Guid RequestId, string Submission);
+public sealed record AttemptInput(Guid RequestId, string Submission, string? Image = null);
 public sealed record HintInput(string Question, string? Draft);
 internal sealed record FieldRow(int Id, string Slug, string Name, string Overview);
 internal sealed record SessionRow(Guid Id, string Stage, int? FieldId, string? Major, string? MajorSlug, string? TrackSlug);
@@ -24,9 +24,11 @@ internal sealed record TemplateRow(int Id, int Difficulty, string Json);
 public sealed class KhudhaFlow
 {
     private readonly string _connectionString;
+    private readonly string _images;
     private readonly IDataProtector _protector;
     private readonly KhudhaAi _ai;
     private readonly KhudhaCatalog _catalog;
+    private readonly KhudhaAccounts _accounts;
     private readonly ILogger<KhudhaFlow> _logger;
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _locks = new();
     private readonly SemaphoreSlim _catalogGate = new(1, 1);
@@ -40,12 +42,15 @@ public sealed class KhudhaFlow
     };
 
     public KhudhaFlow(IConfiguration configuration, IDataProtectionProvider protection,
-        KhudhaAi ai, KhudhaCatalog catalog, ILogger<KhudhaFlow> logger)
+        KhudhaAi ai, KhudhaCatalog catalog, KhudhaAccounts accounts, ILogger<KhudhaFlow> logger, IWebHostEnvironment environment)
     {
+        var dataPath = Path.GetFullPath(configuration["Khudha:DataPath"]
+            ?? Path.Combine(environment.ContentRootPath, "App_Data"));
+        _images = Path.Combine(dataPath, "attempt-images");
         _connectionString = configuration.GetConnectionString("Khudha")
             ?? throw new InvalidOperationException("Missing ConnectionStrings:Khudha");
         _protector = protection.CreateProtector("Khudha.AnonymousSession.v1");
-        _ai = ai; _catalog = catalog; _logger = logger;
+        _ai = ai; _catalog = catalog; _accounts = accounts; _logger = logger;
     }
 
     public async Task<object> CatalogAsync(CancellationToken ct)
@@ -60,16 +65,16 @@ public sealed class KhudhaFlow
 
     public async Task<object> SnapshotAsync(HttpContext h)
     {
-        var id = ReadCookie(h);
+        var id = await ResolveSessionAsync(h);
         return id.HasValue ? await SnapshotByIdAsync(id.Value, h.RequestAborted) : new { session = (object?)null };
     }
 
     public async Task<object> StartAsync(StartInput input, HttpContext h)
     {
         if (input.Stage is not ("graduate" or "university"))
-            throw new FlowFault(400, "يجب اختيار المرحلة الدراسية أولاً.");
+            throw new FlowFault(400, "اختر مرحلتك الدراسية أولاً.");
         var major = _catalog.FindMajor(input.MajorSlug ?? input.Major)
-            ?? throw new FlowFault(400, "يجب اختيار علوم الحاسب أو إدارة الأعمال من التخصصات المتاحة.");
+            ?? throw new FlowFault(400, "اختر تخصصًا من الخيارات المتاحة.");
         await EnsureCatalogAsync(h.RequestAborted);
         // University learners choose their track after the exploration chat.
         int? fieldId = input.Stage == "university" ? null :
@@ -77,16 +82,20 @@ public sealed class KhudhaFlow
         var id = Guid.NewGuid();
         var profile = JsonSerializer.Serialize(new
             { major = major.Name, majorSlug = major.Slug, trackSlug = (string?)null }, KhudhaAi.Json);
+        var account = KhudhaAccounts.UserId(h);
+        if (account.HasValue)
+            await using (var initialized = await _accounts.OpenAsync(h.RequestAborted)) { }
         await ExecuteAsync("""
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
             INSERT dbo.Sessions(Id, StudentStage, FieldId, DiscoveryAnswersJson)
             VALUES(@id, @stage, @field, @profile);
+            IF @account IS NOT NULL
+                INSERT dbo.KhudhaSessionOwners(SessionId,AccountId) VALUES(@id,@account);
+            COMMIT;
             """, h.RequestAborted, ("@id", id), ("@stage", input.Stage),
-            ("@field", fieldId), ("@profile", profile));
-        h.Response.Cookies.Append(CookieName, _protector.Protect(id.ToString("D")), new CookieOptions
-        {
-            HttpOnly = true, SameSite = SameSiteMode.Strict, Secure = h.Request.IsHttps,
-            MaxAge = TimeSpan.FromDays(7), Path = "/"
-        });
+            ("@field", fieldId), ("@profile", profile), ("@account", account));
+        WriteSessionCookie(h, id);
         return await SnapshotByIdAsync(id, h.RequestAborted);
     }
 
@@ -102,11 +111,11 @@ public sealed class KhudhaFlow
             if (session.Stage != "university")
                 throw new FlowFault(400, "التجربة التمهيدية جاهزة لمرحلتك؛ لا تحتاجين اختيار مسار جامعي.");
             var major = _catalog.FindMajor(session.MajorSlug ?? session.Major)
-                ?? throw new FlowFault(400, "يجب بدء تجربة بأحد التخصصين المتاحين أولاً.");
+                ?? throw new FlowFault(400, "ابدأ تجربة بأحد التخصصين المتاحين أولاً.");
             var track = major.Tracks.FirstOrDefault(t => t.Slug == input.TrackSlug)
-                ?? throw new FlowFault(400, "يجب اختيار مسار تابع للتخصص من الخيارات المعروضة.");
+                ?? throw new FlowFault(400, "اختر مساراً تابعاً لتخصصك من الخيارات المعروضة.");
             if ((await TasksAsync(session.Id, ct)).Count > 0)
-                throw new FlowFault(409, "بدأت المهام بالفعل. لاستكشاف مسار آخر، يلزم بدء تجربة جديدة.");
+                throw new FlowFault(409, "بدأت المهام بالفعل. لاستكشاف مسار آخر ابدأ تجربة جديدة.");
             await EnsureCatalogAsync(ct);
             var field = await FieldBySlugAsync(track.Slug, ct);
             await ExecuteAsync("""
@@ -123,7 +132,7 @@ public sealed class KhudhaFlow
     {
         var question = input.Question?.Trim() ?? "";
         if (question.Length == 0 || question.Length > 1000)
-            throw new FlowFault(400, "يجب كتابة سؤال لا يزيد على 1000 حرف.");
+            throw new FlowFault(400, "اكتب سؤالك في حد أقصى 1000 حرف.");
         var session = await RequireSessionAsync(h);
         var ct = h.RequestAborted;
         var gate = _locks.GetOrAdd(session.Id, _ => new SemaphoreSlim(1, 1));
@@ -132,7 +141,7 @@ public sealed class KhudhaFlow
         {
             session = await RequireSessionAsync(h);
             var major = _catalog.FindMajor(session.MajorSlug ?? session.Major)
-                ?? throw new FlowFault(400, "يجب بدء تجربة بأحد التخصصين للاستفسار عنه.");
+                ?? throw new FlowFault(400, "ابدأ تجربة بأحد التخصصين للاستفسار عنه.");
             var references = await ExplorationReferencesAsync(major, ct, session.Stage == "university");
             var messages = await ExplorationMessagesAsync(session.Id, ct);
             // A retry after provider failure reuses the pending question.
@@ -156,7 +165,7 @@ public sealed class KhudhaFlow
             catch (AiFailure error)
             {
                 _logger.LogWarning("Exploration unavailable: {Reason}", error.Message);
-                throw new FlowFault(503, "تعذر رد الوكيل الآن. سؤالك محفوظ؛ يمكنك إعادة إرساله.");
+                throw new FlowFault(503, "تعذّر على رفيقك للتعلّم الرد الآن. سؤالك محفوظ ويمكنك إعادة إرساله.");
             }
             await ExecuteAsync("""
                 INSERT dbo.Messages(SessionId,TaskId,MessageRole,Content)
@@ -178,17 +187,17 @@ public sealed class KhudhaFlow
             session = await RequireSessionAsync(h);
             var tasks = await TasksAsync(session.Id, ct);
             if (!session.FieldId.HasValue)
-                throw new FlowFault(400, "يجب اختيار مسار أولاً قبل تجهيز المهمة الأولى.");
+                throw new FlowFault(400, "اختر مساراً أولاً، ثم جهّز مهمتك الأولى.");
             var field = await FieldAsync(session.FieldId.Value, ct);
             if (RoutingIssue(session, field, tasks) is string issue) throw new FlowFault(409, issue);
             if (tasks.Any(t => t.Status == "Active")) return await SnapshotByIdAsync(session.Id, ct);
             var experience = _catalog.FindExperience(field.Slug)
-                ?? throw new FlowFault(400, "يجب بدء تجربة بأحد المسارات المتاحة.");
+                ?? throw new FlowFault(400, "ابدأ تجربة بأحد المسارات المجهزة.");
             if (tasks.Count >= experience.Templates.Length) return await SnapshotByIdAsync(session.Id, ct);
             if (tasks.Count == 0)
             {
                 if (input.LessonSlug != field.Slug)
-                    throw new FlowFault(400, "يجب الاطلاع على الدرس والمثال وخطة المهام، ثم الضغط على زر البدء.");
+                    throw new FlowFault(400, "اطّلع على الدرس والمثال وخطة المهام، ثم اضغط زر البدء.");
                 await ExecuteAsync("""
                     UPDATE dbo.Sessions SET DiscoveryAnswersJson=
                         JSON_MODIFY(COALESCE(DiscoveryAnswersJson,N'{}'),'$.lessonSlug',@slug)
@@ -205,7 +214,7 @@ public sealed class KhudhaFlow
             var template = templates.FirstOrDefault() ?? throw new FlowFault(503, "قوالب المجال غير جاهزة.");
             var prepared = ParseTask(template.Json);
             string? starterCode = null;
-            if (field.Slug == "web-development")
+            if (field.Slug == "web-development" && experience.InputKind == "code")
             {
                 // Web tasks extend the accepted code; written tasks start blank.
                 var previous = await ReadAsync("""
@@ -218,7 +227,7 @@ public sealed class KhudhaFlow
                 starterCode = previous.FirstOrDefault();
             }
             // The task and opening hint are already prepared. Showing them must
-            // not wait for a provider call. Live AI still handles questions and review.
+            // not wait for a provider call. Reviews may still use the provider.
             var content = prepared with { Source = "prepared", StarterCode = starterCode };
             await ExecuteAsync("""
                 INSERT dbo.Tasks(Id, SessionId, FieldId, TemplateId, SequenceNumber, Difficulty, TaskJson)
@@ -231,12 +240,24 @@ public sealed class KhudhaFlow
         finally { gate.Release(); }
     }
 
+    private string ImagePath(Guid session, Guid task, Guid attempt) =>
+        Path.Combine(_images, session.ToString("N"), task.ToString("N"), attempt.ToString("N") + ".jpg");
+
+    public async Task<IResult> ImageAsync(Guid task, Guid attempt, HttpContext h)
+    {
+        var session = await RequireSessionAsync(h);
+        var path = ImagePath(session.Id, task, attempt);
+        h.Response.Headers["Cache-Control"] = "private, no-store";
+        h.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File.Exists(path) ? Results.File(path, "image/jpeg") : Results.NotFound();
+    }
+
     public async Task<object> ReviewAsync(Guid taskId, AttemptInput input, HttpContext h)
     {
         var submission = input.Submission?.Trim() ?? "";
-        if (submission.Length == 0) throw new FlowFault(400, "يجب كتابة المحاولة قبل إرسالها للمراجعة.");
+        if (submission.Length == 0) throw new FlowFault(400, "اكتب محاولتك قبل إرسالها للمراجعة.");
         if (submission.Length > 10000) throw new FlowFault(400, "الحد الأقصى للمحاولة 10000 حرف.");
-        if (input.RequestId == Guid.Empty) throw new FlowFault(400, "يُرجى إعادة إرسال المحاولة.");
+        if (input.RequestId == Guid.Empty) throw new FlowFault(400, "أعد إرسال المحاولة.");
         var session = await RequireSessionAsync(h);
         var ct = h.RequestAborted;
         var gate = _locks.GetOrAdd(session.Id, _ => new SemaphoreSlim(1, 1));
@@ -254,11 +275,48 @@ public sealed class KhudhaFlow
             if (existing.Count > 0)
             {
                 if (existing[0].TaskId != taskId || existing[0].Submission != submission)
-                    throw new FlowFault(409, "تغيّر نص المحاولة؛ يجب إرسالها كمحاولة جديدة.");
+                    throw new FlowFault(409, "تغيّر نص المحاولة؛ أرسلها كمحاولة جديدة.");
                 if (existing[0].Status == "Reviewed") return await SnapshotByIdAsync(session.Id, ct, input.RequestId);
             }
             // Idempotent retries above remain valid; new writes require the current active task.
             AssertReviewable(task, tasks.Max(t => t.Number));
+            var taskContent = CurrentDisplayTask(field, task);
+            if (task.Status == "Active")
+                await ExecuteAsync("UPDATE dbo.Tasks SET TaskJson=@json WHERE Id=@id AND Status='Active';", ct,
+                    ("@json", JsonSerializer.Serialize(taskContent, KhudhaAi.Json)), ("@id", task.Id));
+            bool designProject = taskContent.Title is "صمّم علامة لمهرجان مدار" or "ابنِ النظام البصري لمدار"
+                or "طبّق هوية مدار على وسيطين" or "صمّم تجربة حجز عند نفاد المقاعد";
+            bool needsImage = designProject || ((taskContent.Title is "صمم غلافك" or "صمّم غلافًا يقنع العميل"
+                or "صمم غرفة أحلامك" or "ابنِ حملة لمنتجك" or "صمم غرفة نوم وعمل" or "صمم رحلة من شاشتين")
+                && !taskContent.Instructions.Any(x => x.Contains("Figma")));
+            byte[]? picture = null;
+            if (needsImage)
+            {
+                var folder = Path.Combine(_images, session.Id.ToString("N"), task.Id.ToString("N"));
+                var path = Path.Combine(folder, input.RequestId.ToString("N") + ".jpg");
+                if (File.Exists(path))
+                    picture = await File.ReadAllBytesAsync(path, ct);
+                if (!string.IsNullOrEmpty(input.Image))
+                {
+                    byte[] incoming;
+                    try { incoming = Convert.FromBase64String(input.Image); }
+                    catch (FormatException) { throw new FlowFault(400, "تعذر قراءة الصورة."); }
+                    if (incoming.Length is < 4 or > 850000 || incoming[0] != 255 || incoming[1] != 216 ||
+                        incoming[^2] != 255 || incoming[^1] != 217)
+                        throw new FlowFault(400, "أرفق صورة JPEG أصغر من 850 كيلوبايت.");
+                    if (picture is not null && !picture.SequenceEqual(incoming))
+                        throw new FlowFault(409, "تغيّرت الصورة. أرسل محاولة جديدة.");
+                    if (picture is null)
+                    {
+                        Directory.CreateDirectory(folder);
+                        var temporary = path + "." + Guid.NewGuid().ToString("N");
+                        try { await File.WriteAllBytesAsync(temporary, incoming, ct); File.Move(temporary, path); }
+                        finally { File.Delete(temporary); }
+                        picture = incoming;
+                    }
+                }
+                if (picture is null) throw new FlowFault(400, "أرفق صورة المشروع أولًا.");
+            }
             if (existing.Count > 0)
             {
                 await ExecuteAsync("UPDATE dbo.Attempts SET Status='Pending', UpdatedAtUtc=SYSUTCDATETIME() WHERE Id=@id;",
@@ -272,8 +330,12 @@ public sealed class KhudhaFlow
             }
 
             ReviewContent review;
-            var taskContent = ParseTask(task.Json);
-            if (KhudhaRobot.AppliesTo(field.Slug, task.Number, taskContent))
+            var fixedReview = KhudhaStructuredChecks.Evaluate(field.Slug, task.Number, taskContent, submission);
+            if (fixedReview is not null && !fixedReview.NeedsReasoning)
+            {
+                review = fixedReview.Finish(taskContent);
+            }
+            else if (KhudhaRobot.AppliesTo(field.Slug, task.Number, taskContent))
             {
                 _logger.LogInformation("KHODHA_ROBOT_REVIEW_V3: current parser handling request {RequestId}", input.RequestId);
                 // This task has a precise success condition. Validate the real
@@ -292,22 +354,37 @@ public sealed class KhudhaFlow
                 // in the browser. Never execute learner Python on this server.
                 review = KhudhaPythonIntro.Review(submission);
             }
+            else if (KhudhaTaskChecks.Review(field.Slug, task.Number, taskContent, submission) is { } deterministicReview)
+            {
+                // Fixed-choice, arithmetic, and ordering tasks have server-side
+                // answer keys. Do not ask Gemini to overrule an incorrect result.
+                review = deterministicReview;
+            }
             else
             {
                 try
                 {
                     var references = await ReferencesAsync(session.FieldId
-                        ?? throw new FlowFault(400, "يجب اختيار المسار أولاً."), ct);
-                    review = await _ai.ReviewAsync(Stages[session.Stage], references.Notes,
-                        taskContent, submission, ct, session.Major, field.Slug);
+                        ?? throw new FlowFault(400, "اختر مسارك أولاً."), ct);
+                    var gradingNotes = references.Notes + "\n" + KhudhaGraphicChecks.GradingContext(taskContent.Title) + "\n" + KhudhaRoomChecks.GradingContext(field.Slug, task.Number, taskContent, submission);
+                    review = await _ai.ReviewAsync(Stages[session.Stage], gradingNotes,
+                        taskContent, submission, ct, session.Major, field.Slug, picture,
+                        fixedReview?.ReasoningCriterion, fixedReview?.Reasoning);
+                    if (fixedReview is not null)
+                        review = fixedReview.Finish(taskContent, review);
                 }
                 catch (AiFailure error)
                 {
                     _logger.LogWarning("Review unavailable: {Reason}", error.Message);
                     await ExecuteAsync("UPDATE dbo.Attempts SET Status='Failed', UpdatedAtUtc=SYSUTCDATETIME() WHERE Id=@id;",
                         CancellationToken.None, ("@id", input.RequestId));
-                    throw new FlowFault(503, "المحاولة محفوظة، لكن تعذرت مراجعتها الآن. يمكن الضغط على إعادة المراجعة.",
-                        new { attemptId = input.RequestId });
+                    var notConfigured = error.Message == "missing_key";
+                    throw new FlowFault(503, notConfigured
+                        ? "خدمة التقييم غير مفعّلة على هذا الجهاز. محاولتك محفوظة ولم تُقيَّم بعد."
+                        : "تعذّر الاتصال بخدمة التقييم الآن. محاولتك محفوظة؛ أعد المراجعة لاحقًا.",
+                        new { attemptId = input.RequestId,
+                            code = notConfigured ? "review_not_configured" : "review_temporarily_unavailable",
+                            retryable = !notConfigured });
                 }
             }
 
@@ -330,7 +407,7 @@ public sealed class KhudhaFlow
     {
         var question = input.Question?.Trim() ?? "";
         var draft = input.Draft ?? "";
-        if (question.Length == 0) throw new FlowFault(400, "يجب كتابة السؤال أولاً.");
+        if (question.Length == 0) throw new FlowFault(400, "اكتب سؤالك أولاً.");
         if (question.Length > 1000 || draft.Length > 10000)
             throw new FlowFault(400, "اختصري السؤال إلى 1000 حرف والمحاولة إلى 10000 حرف.");
         var session = await RequireSessionAsync(h);
@@ -343,26 +420,16 @@ public sealed class KhudhaFlow
             var task = (await TasksAsync(session.Id, ct)).FirstOrDefault(t => t.Id == taskId)
                 ?? throw new FlowFault(404, "المهمة غير موجودة في تجربتك.");
             var messages = await MessagesAsync(session.Id, taskId, ct);
-            var references = await ReferencesAsync(session.FieldId
-                ?? throw new FlowFault(400, "يجب اختيار المسار أولاً."), ct);
             var retry = IsPendingQuestion(messages, question);
             if (!retry)
                 await ExecuteAsync("""
                     INSERT dbo.Messages(SessionId,TaskId,MessageRole,Content)
                     VALUES(@session,@task,'user',@text);
                     """, ct, ("@session", session.Id), ("@task", taskId), ("@text", question));
-            var contextMessages = retry ? messages.SkipLast(1) : messages;
-            string answer;
-            try
-            {
-                answer = await _ai.HintAsync(Stages[session.Stage], references.Notes, ParseTask(task.Json),
-                    question, draft, JsonSerializer.Serialize(contextMessages.TakeLast(8), KhudhaAi.Json), ct, session.Major);
-            }
-            catch (AiFailure error)
-            {
-                _logger.LogWarning("Hint unavailable: {Reason}", error.Message);
-                throw new FlowFault(503, "تعذر الحصول على رد من الوكيل الآن. سؤالك محفوظ ويمكنك المحاولة مجدداً.");
-            }
+            // Prepared prompts keep answer keys and previous assistant suggestions out of task chat.
+            var field = await FieldAsync(session.FieldId
+                ?? throw new FlowFault(400, "اختر مسارك أولاً."), ct);
+            var answer = TaskHint(CurrentDisplayTask(field, task));
             await ExecuteAsync("""
                 INSERT dbo.Messages(SessionId,TaskId,MessageRole,Content)
                 VALUES(@session,@task,'assistant',@text);
@@ -371,6 +438,10 @@ public sealed class KhudhaFlow
         }
         finally { gate.Release(); }
     }
+
+    private static string TaskHint(TaskContent task) => string.IsNullOrWhiteSpace(task.Hint)
+        ? "حدّد خطوة واحدة غير واضحة، ثم ارجع إلى معايير المهمة وقارنها بمحاولتك."
+        : task.Hint;
 
     private async Task<object> SnapshotByIdAsync(Guid id, CancellationToken ct, Guid? preferredAttemptId = null)
     {
@@ -396,12 +467,16 @@ public sealed class KhudhaFlow
         var attempts = task is null ? new List<AttemptRow>() : await ReadAsync("""
             SELECT Id,TaskId,SubmissionText,ReviewJson,Status FROM dbo.Attempts
             WHERE TaskId=@task
-            ORDER BY CASE WHEN Id=@preferredAttempt THEN 0 ELSE 1 END,
-                CASE WHEN @completed=1 AND Status='Reviewed'
+            ORDER BY CASE WHEN @completed=1 AND Status='Reviewed'
                 AND JSON_VALUE(ReviewJson,'$.completed')='true' THEN 0 ELSE 1 END,
+                CASE WHEN Id=@preferredAttempt THEN 0 ELSE 1 END,
                 CreatedAtUtc DESC, UpdatedAtUtc DESC, Id DESC;
             """, MapAttempt, ct, ("@task", task.Id), ("@completed", task.Status == "Completed"),
             ("@preferredAttempt", preferredAttemptId ?? Guid.Empty));
+        var currentContent = task is null ? null : CurrentDisplayTask(field, task);
+        if (task is { Status: "Active" } && currentContent is not null
+            && currentContent.Title != ParseTask(task.Json).Title)
+            attempts.Clear();
         var attempt = attempts.FirstOrDefault();
         // Older robot attempts can contain review JSON from the retired turn-based
         // command parser. Re-evaluate saved reviewed submissions with the exact
@@ -436,6 +511,8 @@ public sealed class KhudhaFlow
             }
         }
         var messages = task is null ? new List<MessageRow>() : await MessagesAsync(id, task.Id, ct);
+        if (currentContent is not null)
+            messages = messages.Where(m => m.Role == "user" || m.Content == TaskHint(currentContent)).ToList();
         object? exploration = null;
         if (major is not null)
         {
@@ -467,15 +544,15 @@ public sealed class KhudhaFlow
             progress = new { completed = tasks.Count(t => t.Status == "Completed"), generated = tasks.Count, total = Math.Max(total, tasks.Count) },
             currentTask = task is null ? null : new
                 { id = task.Id, number = task.Number, status = task.Status,
-                    content = CurrentDisplayTask(field, task) },
+                    content = currentContent },
             latestAttempt = attempt is null ? null : new
             {
-                id = attempt.Id, taskId = attempt.TaskId, submission = attempt.Submission,
+                id = attempt.Id, taskId = attempt.TaskId, submission = attempt.Submission, imageUrl = File.Exists(ImagePath(id, attempt.TaskId, attempt.Id)) ? $"/api/tasks/{attempt.TaskId}/images/{attempt.Id}" : null,
                 status = attempt.Status,
                 review = attempt.Review is null ? null : JsonSerializer.Deserialize<ReviewContent>(attempt.Review, KhudhaAi.Json)
             },
             history = tasks.OrderByDescending(t => t.Number).Select(t => new
-                { id = t.Id, number = t.Number, title = ParseTask(t.Json).Title, status = t.Status }),
+                { id = t.Id, number = t.Number, title = (t.Id == task?.Id ? currentContent : null)?.Title ?? ParseTask(t.Json).Title, status = t.Status }),
             messages,
             references = references.Sources
         };
@@ -483,16 +560,87 @@ public sealed class KhudhaFlow
 
     private async Task<SessionRow> RequireSessionAsync(HttpContext h)
     {
-        var id = ReadCookie(h) ?? throw new FlowFault(401, "تعذر العثور على جلسة التعلم الحالية.");
+        var id = await ResolveSessionAsync(h) ?? throw new FlowFault(401, "ابدأ تجربة أولاً.");
         var rows = await ReadAsync("""
             SELECT Id,StudentStage,FieldId,JSON_VALUE(DiscoveryAnswersJson,'$.major'),
                 JSON_VALUE(DiscoveryAnswersJson,'$.majorSlug'),JSON_VALUE(DiscoveryAnswersJson,'$.trackSlug')
             FROM dbo.Sessions WHERE Id=@id;
             """, MapSession, h.RequestAborted, ("@id", id));
-        return rows.FirstOrDefault() ?? throw new FlowFault(401, "تعذر العثور على جلسة التعلم السابقة. يمكن بدء تجربة جديدة.");
+        return rows.FirstOrDefault() ?? throw new FlowFault(401, "ابدأ تجربة جديدة.");
     }
 
-    private Guid? ReadCookie(HttpContext h)
+    internal async Task<Guid?> ResolveSessionAsync(HttpContext h)
+    {
+        var cookie = ReadCookie(h);
+        var account = KhudhaAccounts.UserId(h);
+        if (!cookie.HasValue && !account.HasValue) return null;
+        await using var initialized = await _accounts.OpenAsync(h.RequestAborted);
+        var ids = await ReadAsync("""
+            SELECT TOP (1) s.Id FROM dbo.Sessions s
+            LEFT JOIN dbo.KhudhaSessionOwners o ON o.SessionId=s.Id
+            WHERE (@account IS NULL AND o.AccountId IS NULL AND s.Id=@cookie)
+                OR (@account IS NOT NULL AND o.AccountId=@account)
+            ORDER BY CASE WHEN s.Id=@cookie THEN 0 ELSE 1 END, o.LinkedAt DESC, s.Id;
+            """, r => r.GetGuid(0), h.RequestAborted, ("@cookie", cookie), ("@account", account));
+        return ids.Count == 0 ? null : ids[0];
+    }
+
+    internal async Task SelectSavedSessionAsync(HttpContext h, Guid id)
+    {
+        var account = KhudhaAccounts.UserId(h) ?? throw new FlowFault(401, "سجّل الدخول أولًا.");
+        await using var initialized = await _accounts.OpenAsync(h.RequestAborted);
+        var rows = await ReadAsync("SELECT SessionId FROM dbo.KhudhaSessionOwners WHERE SessionId=@id AND AccountId=@account;",
+            r => r.GetGuid(0), h.RequestAborted, ("@id", id), ("@account", account));
+        if (rows.Count == 0) throw new FlowFault(404, "التجربة غير موجودة.");
+        WriteSessionCookie(h, id);
+    }
+
+    internal async Task<object> AccountProgressAsync(HttpContext h)
+    {
+        var account = KhudhaAccounts.UserId(h) ?? throw new FlowFault(401, "سجّل الدخول أولًا.");
+        await using var initialized = await _accounts.OpenAsync(h.RequestAborted);
+        var rows = await ReadAsync("""
+            SELECT s.Id, COALESCE(f.Name, JSON_VALUE(s.DiscoveryAnswersJson,'$.major'), N'تجربة'),
+                t.SequenceNumber, t.TaskJson, t.Status, s.StudentStage,
+                JSON_VALUE(s.DiscoveryAnswersJson,'$.major'), review.ReviewJson, f.Slug, o.LinkedAt
+            FROM dbo.KhudhaSessionOwners o
+            JOIN dbo.Sessions s ON s.Id=o.SessionId
+            LEFT JOIN dbo.Fields f ON f.Id=s.FieldId
+            LEFT JOIN dbo.Tasks t ON t.SessionId=s.Id
+            OUTER APPLY (
+                SELECT TOP (1) a.ReviewJson FROM dbo.Attempts a
+                WHERE a.TaskId=t.Id AND a.Status='Reviewed' AND ISJSON(a.ReviewJson)=1
+                ORDER BY CASE WHEN JSON_VALUE(a.ReviewJson,'$.completed')='true' THEN 0 ELSE 1 END,
+                    a.UpdatedAtUtc DESC, a.Id
+            ) review
+            WHERE o.AccountId=@account
+            ORDER BY o.LinkedAt DESC, s.Id, t.SequenceNumber;
+            """, r => new { Id = r.GetGuid(0), Name = r.GetString(1),
+                Title = r.IsDBNull(3) ? null : ParseTask(r.GetString(3)).Title,
+                Status = r.IsDBNull(4) ? null : r.GetString(4), Stage = r.GetString(5),
+                Major = r.IsDBNull(6) ? r.GetString(1) : r.GetString(6),
+                FieldSlug = r.IsDBNull(8) ? null : r.GetString(8),
+                LinkedAt = DateTime.SpecifyKind(r.GetDateTime(9), DateTimeKind.Utc),
+                Goal = r.IsDBNull(3) ? null : ParseTask(r.GetString(3)).Deliverable,
+                Feedback = r.IsDBNull(7) ? null : string.Join(" ",
+                    JsonSerializer.Deserialize<ReviewContent>(r.GetString(7), KhudhaAi.Json)?.Strengths ?? []) },
+            h.RequestAborted, ("@account", account));
+        return rows.GroupBy(row => new { row.Id, row.Name, row.Stage, row.Major, row.FieldSlug, row.LinkedAt }).Select(group => new {
+            group.Key.Id, group.Key.Name, group.Key.Stage, group.Key.Major, group.Key.FieldSlug, group.Key.LinkedAt, Total = 3, Completed = group.Count(row => row.Status == "Completed"),
+            Tasks = group.Where(row => row.Title is not null).Select(row => new { row.Title, row.Status, row.Goal, row.Feedback })
+        }).ToArray();
+    }
+
+    private void WriteSessionCookie(HttpContext h, Guid id)
+    {
+        h.Response.Cookies.Append(CookieName, _protector.Protect(id.ToString("D")), new CookieOptions
+        {
+            HttpOnly = true, SameSite = SameSiteMode.Strict, Secure = h.Request.IsHttps,
+            MaxAge = TimeSpan.FromDays(7), Path = "/"
+        });
+    }
+
+    internal Guid? ReadCookie(HttpContext h)
     {
         if (!h.Request.Cookies.TryGetValue(CookieName, out var value)) return null;
         try { return Guid.TryParse(_protector.Unprotect(value), out var id) ? id : null; }
@@ -504,7 +652,7 @@ public sealed class KhudhaFlow
         var major = _catalog.FindMajor(session.MajorSlug ?? session.Major);
         if (major is null) return field?.Slug; // Preserve correctly labelled legacy web sessions.
         return session.Stage == "university"
-            ? major.Tracks.FirstOrDefault(t => t.Slug == session.TrackSlug)?.Slug
+            ? major.Slug == "graphic" && session.TrackSlug == "editorial" ? "editorial" : major.Tracks.FirstOrDefault(t => t.Slug == session.TrackSlug)?.Slug
             : major.IntroExperienceSlug;
     }
 
@@ -521,7 +669,7 @@ public sealed class KhudhaFlow
 
     private async Task<FieldRow> RequireValidRouteAsync(SessionRow session, CancellationToken ct)
     {
-        if (!session.FieldId.HasValue) throw new FlowFault(400, "يجب اختيار المسار أولاً.");
+        if (!session.FieldId.HasValue) throw new FlowFault(400, "اختر مسارك أولاً.");
         var field = await FieldAsync(session.FieldId.Value, ct);
         var tasks = await TasksAsync(session.Id, ct);
         if (RoutingIssue(session, field, tasks) is string issue) throw new FlowFault(409, issue);
@@ -532,14 +680,14 @@ public sealed class KhudhaFlow
     {
         var rows = await ReadAsync("SELECT Id,Slug,Name,Overview FROM dbo.Fields WHERE Id=@id;",
             r => new FieldRow(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3)), ct, ("@id", id));
-        return rows.FirstOrDefault() ?? throw new FlowFault(400, "يجب اختيار مجال متاح.");
+        return rows.FirstOrDefault() ?? throw new FlowFault(400, "اختر مجالاً متاحاً.");
     }
 
     private async Task<FieldRow> FieldBySlugAsync(string slug, CancellationToken ct)
     {
         var rows = await ReadAsync("SELECT Id,Slug,Name,Overview FROM dbo.Fields WHERE Slug=@slug;",
             r => new FieldRow(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3)), ct, ("@slug", slug));
-        return rows.FirstOrDefault() ?? throw new FlowFault(503, "محتوى التجربة غير جاهز. يُرجى إعادة تحميل الصفحة.");
+        return rows.FirstOrDefault() ?? throw new FlowFault(503, "محتوى التجربة غير جاهز. أعد تحميل الصفحة.");
     }
 
     private async Task<(string Notes, object Sources)> ReferencesAsync(int field, CancellationToken ct)
@@ -563,7 +711,7 @@ public sealed class KhudhaFlow
             ("@track1", includeTracks ? major.Tracks[0].Slug : major.IntroExperienceSlug),
             ("@track2", includeTracks ? major.Tracks[1].Slug : major.IntroExperienceSlug));
         var unique = rows.DistinctBy(r => r.Url).ToArray();
-        if (unique.Length == 0) throw new FlowFault(503, "مراجع التخصص غير جاهزة. يُرجى إعادة تحميل الصفحة.");
+        if (unique.Length == 0) throw new FlowFault(503, "مراجع التخصص غير جاهزة. أعد تحميل الصفحة.");
         return (string.Join("\n\n", unique.Select(r => $"{r.Title}: {r.Notes}\nSource: {r.Url}")),
             unique.Select(r => new { r.Title, r.Url }).ToArray());
     }
@@ -595,9 +743,9 @@ public sealed class KhudhaFlow
     internal static void AssertReviewable(TaskRow task, int currentNumber)
     {
         if (task.Status == "Completed")
-            throw new FlowFault(409, "هذه المهمة مكتملة بالفعل. ستظهر الإجابة المقبولة المحفوظة؛ يمكن الانتقال إلى المهمة التالية.");
+            throw new FlowFault(409, "هذه المهمة مكتملة بالفعل. سنعرض الإجابة المقبولة المحفوظة؛ تابعي للمهمة التالية.");
         if (task.Status != "Active" || task.Number != currentNumber)
-            throw new FlowFault(409, "هذه ليست المهمة الحالية. يُرجى تحديث الصفحة ومتابعة المهمة الظاهرة.");
+            throw new FlowFault(409, "هذه ليست المهمة الحالية. حدّثي التجربة وتابعي المهمة الظاهرة.");
     }
     private static AttemptRow MapAttempt(SqlDataReader r) =>
         new(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetString(4));
@@ -605,6 +753,17 @@ public sealed class KhudhaFlow
     {
         var saved = ParseTask(task.Json);
         if (field is null) return saved;
+        if (task.Status == "Active")
+        {
+            var revised = _catalog.FindExperience(field.Slug)?.Templates.FirstOrDefault(t => t.Difficulty == task.Number)?.Content;
+            if (revised is not null)
+            {
+                if (field.Slug is "web-development" or "identity" || (field.Slug == "ui-ux" && task.Number == 3))
+                    return revised;
+                if (revised.Title == saved.Title)
+                    return revised with { Source = saved.Source, StarterCode = saved.StarterCode };
+            }
+        }
         var robot = KhudhaRobot.AppliesTo(field.Slug, task.Number, saved);
         var detective = KhudhaDetective.AppliesTo(field.Slug, task.Number);
         var python = KhudhaPythonIntro.AppliesTo(field.Slug, task.Number);
@@ -642,6 +801,7 @@ public sealed class KhudhaFlow
                 await SeedAsync("""
                     IF NOT EXISTS(SELECT 1 FROM dbo.Fields WITH(UPDLOCK,HOLDLOCK) WHERE Slug=@slug)
                         INSERT dbo.Fields(Slug,Name,Overview) VALUES(@slug,@name,@overview);
+                    ELSE UPDATE dbo.Fields SET Name=@name, Overview=@overview WHERE Slug=@slug;
                     """, ("@slug", experience.Slug), ("@name", experience.Name), ("@overview", experience.Overview));
                 foreach (var reference in experience.References)
                     await SeedAsync("""

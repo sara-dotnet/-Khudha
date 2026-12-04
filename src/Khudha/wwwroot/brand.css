@@ -1,0 +1,46 @@
+/* Use the supplied transparent symbol with the accent of its surface. */
+html body .brandmark.brand-symbol {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: var(--purple, #7953b6);
+  transform: none;
+  mask: url("/assets/khudha/brand-symbol.png") center / 138% no-repeat;
+}
+
+html body .footer .brandmark.brand-symbol {
+  background: #caa7f4;
+}
+
+/* Keep the icon and Arabic wordmark balanced in the header. */
+html body .site-header .brand:has(> .brand-symbol) {
+  gap: 9px;
+  align-items: center;
+}
+
+html body .site-header .brand > .brandmark.brand-symbol {
+  width: 27px;
+  height: 27px;
+}
+
+html body .site-header .brand:has(> .brand-symbol) > .brandname {
+  color: var(--ink, #25222c);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+@media (max-width: 760px) {
+  html body .site-header .brand:has(> .brand-symbol) {
+    gap: 7px;
+  }
+
+  html body .site-header .brand > .brandmark.brand-symbol {
+    width: 22px;
+    height: 22px;
+  }
+
+  html body .site-header .brand:has(> .brand-symbol) > .brandname {
+    font-size: 15px;
+  }
+}

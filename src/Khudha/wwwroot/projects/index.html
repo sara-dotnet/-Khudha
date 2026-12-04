@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>مشروع واحد، أدوار مختلفة | خُضها</title>
+  <link rel="stylesheet" href="/styles.css?v=high-2">
+  <link rel="stylesheet" href="/auth.css?v=5">
+  <link rel="stylesheet" href="/home-refinement.css?v=2">
+  <link rel="stylesheet" href="/home-feature.css?v=4">
+  <link rel="stylesheet" href="/theme.css?v=profile-polish-2">
+  <script src="/theme.js?v=graphic-2"></script>
+  <link rel="stylesheet" href="/typography.css?v=alexandria-1">
+  <link rel="stylesheet" href="/platform-polish.css?v=polish-2">
+  <link rel="stylesheet" href="/vendor/lenis/1.3.30/lenis.css">
+  <link rel="stylesheet" href="/khudha-motion.css?v=quick-smooth-5">
+  <link rel="stylesheet" href="/platform-type.css?v=quick-smooth-5">
+  <link rel="stylesheet" href="/projects/projects.css?v=1">
+  <script defer src="/khudha-motion.js?v=journey-1"></script>
+  <script defer src="/projects/scenarios.js?v=1"></script>
+  <script defer src="/projects/projects.js?v=1"></script>
+  <link rel="icon" type="image/png" href="/assets/khudha/brand-symbol.png">
+  <link rel="stylesheet" href="/brand.css?v=1">
+</head>
+<body class="project-page">
+  <a class="skip" href="#projects-main">انتقل إلى المحتوى</a>
+  <header class="site-header khudha-home-header">
+    <div class="wrap nav">
+      <div class="nav-main">
+        <a class="brand" href="/#home" aria-label="خُضها، الصفحة الرئيسية"><span class="brandmark brand-symbol" aria-hidden="true"></span><span class="brandname">خُضها</span></a>
+        <nav class="navlinks" aria-label="التنقل الرئيسي">
+          <a class="nav-link" href="/#home">الرئيسية</a>
+          <a class="nav-link" href="/#my-experience">تجربتي</a>
+          <a class="nav-link" href="/progress/">تَقَدُّمي</a>
+        </nav>
+      </div>
+      <div class="nav-actions"><a id="progress-auth-link" class="auth-nav" href="/?account=login">تسجيل</a></div>
+    </div>
+  </header>
+  <main class="wrap projects-main" id="projects-main">
+    <section class="projects-intro" aria-labelledby="projects-title">
+      <h1 id="projects-title">مشروع واحد، أدوار مختلفة</h1>
+      <p>اختر مشروعًا، وعالج الموقف نفسه من زاويتين، ثم قارن بين القرارات التي اتخذتها والعمل الذي استمتعت به.</p>
+    </section>
+    <nav class="project-picker" id="project-picker" aria-label="اختر مشروعًا"></nav>
+    <section class="project-work" id="project-work" hidden aria-labelledby="project-name">
+      <div class="project-brief">
+        <h2 id="project-name" tabindex="-1"></h2><p id="project-brief"></p>
+      </div>
+      <div class="project-layout">
+        <div class="project-role-list" id="project-roles" role="group" aria-label="اختر دورًا"></div>
+        <section class="project-role-panel" aria-labelledby="role-title">
+          <h3 id="role-title" tabindex="-1"></h3>
+          <p id="role-brief"></p>
+          <details id="role-hint"><summary>اطلب تلميحًا</summary><p></p></details>
+          <form id="role-form">
+            <div id="role-fields" class="role-fields"></div>
+            <div id="role-preview" hidden></div>
+            <button class="button primary" type="submit">اختبر اختياراتي</button>
+          </form>
+          <section id="role-result" class="project-result" hidden aria-labelledby="role-result-title">
+            <h4 id="role-result-title" tabindex="-1">أثر قراراتك</h4>
+            <div id="result-detail"></div>
+            <label class="role-interest" for="role-interest">هل تودّ تجربة عمل مشابه؟
+              <select id="role-interest"><option value="">اختر</option><option value="yes">نعم، شدّني هذا النوع من العمل</option><option value="maybe">ربما، أحتاج إلى تجربة أخرى</option><option value="no">أفضّل نوعًا آخر من العمل</option></select>
+            </label>
+          </section>
+        </section>
+      </div>
+      <div class="project-compare-action">
+        <p id="project-progress" role="status"></p>
+        <button id="role-compare" class="button primary" type="button" aria-controls="project-comparison" aria-expanded="false" disabled>قارن تجربتَي الدورين</button>
+      </div>
+      <section id="project-comparison" class="project-comparison" aria-labelledby="compare-title" hidden>
+        <h2 id="compare-title" tabindex="-1">مقارنتك بين الدورين</h2>
+        <div id="compare-columns"></div>
+      </section>
+      <p id="project-storage" class="small">تُحفظ اختياراتك في هذا المتصفح.</p>
+    </section>
+    <noscript><p>فعّل JavaScript لتجربة الأدوار ومقارنتها.</p></noscript>
+  </main>
+</body>
+</html>
