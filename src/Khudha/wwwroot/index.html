@@ -17,7 +17,7 @@
   <script defer src="/design-project.js?v=1"></script>
   <script src="/app.js?v=home-native-picker-2" defer></script>
 <link rel="stylesheet" href="/auth.css?v=6">
-<script src="/auth-dialog.js?v=password-advice-1" defer></script>
+<script src="/auth-dialog.js?v=register-login-1" defer></script>
 <link rel="stylesheet" href="/home-refinement.css?v=2">
 <link rel="stylesheet" href="/home-feature.css?v=4">
 <link rel="stylesheet" href="/theme.css?v=profile-polish-2">
@@ -332,7 +332,10 @@ html body #task-chat .question-form .button { font-size: 15px !important; }
       </label>
       <p id="auth-password-rule" hidden>نصيحة اختيارية: يُفضّل استخدام كلمة مرور طويلة تجمع حروفًا وأرقامًا ورموزًا.</p>
       <label id="auth-confirm-field" hidden>تأكيد كلمة المرور<input name="confirmation" type="password" autocomplete="new-password" maxlength="128" dir="ltr"></label>
-      <p id="auth-error" role="alert" hidden></p>
+      <div id="auth-error" hidden>
+        <span id="auth-error-message" role="alert"></span>
+        <button type="button" id="auth-error-login" class="auth-guest" hidden>تسجيل الدخول</button>
+      </div>
       <button type="submit" id="auth-submit" class="auth-primary">تسجيل الدخول</button>
     </form>
     <div class="auth-switch"><span id="auth-switch-caption">جديد على خُضها؟</span> <button id="auth-switch" type="button">إنشاء حساب</button></div>

@@ -6,6 +6,8 @@
   const name = form.elements.displayName;
   const confirmation = form.elements.confirmation;
   const error = byId('auth-error');
+  const errorText = byId('auth-error-message');
+  const errorLogin = byId('auth-error-login');
   const submit = byId('auth-submit');
   const open = byId('auth-open');
   const profile = byId('profile-link');
@@ -19,9 +21,10 @@
   let register = false;
   let busy = false;
 
-  function message(value) {
-    error.textContent = value;
+  function message(value, offerLogin = false) {
     error.hidden = !value;
+    errorText.textContent = value;
+    errorLogin.hidden = !offerLogin;
   }
 
   function setMode(create) {
@@ -40,15 +43,16 @@
     message('');
   }
 
-  function show(create) {
+  function show(create, focusField = create ? name : form.elements.email) {
     setMode(create);
     if (!dialog.open) dialog.showModal();
-    (create ? name : form.elements.email).focus();
+    focusField.focus();
   }
 
   open.onclick = () => show(false);
   byId('auth-close').onclick = byId('auth-guest').onclick = () => { if (!busy) dialog.close(); };
   byId('auth-switch').onclick = () => { if (!busy) show(!register); };
+  errorLogin.onclick = () => { if (!busy) show(false, password); };
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   reveal.onclick = () => setPasswordVisibility(password.type === 'password');
 
@@ -75,6 +79,10 @@
         headers: { 'Content-Type': 'application/json', 'X-Khudha-Request': 'account' },
         body: JSON.stringify({ email: form.elements.email.value, password: password.value, displayName: register ? name.value : null })
       });
+      if (register && response.status === 409) {
+        message('هذا البريد الإلكتروني مسجّل بالفعل.', true);
+        return;
+      }
       if (!response.ok) {
         const body = await response.json().catch(() => null);
         throw new Error(body?.error || (response.status === 429 ? 'انتظر دقيقة ثم أعد المحاولة.' : 'تعذر إكمال الطلب. حاول مجددًا.'));
