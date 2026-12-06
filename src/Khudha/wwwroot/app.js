@@ -1,6 +1,7 @@
 
 'use strict';
 const byId = id => document.getElementById(id);
+const nativeHomeChoiceMedia = window.matchMedia('(pointer: coarse)');
 const state = { catalog: [], snapshot: null, sessionId: null, taskId: null, busy: false,
   lastAttempt: null, majorOptions: [], majorActive: -1, stageActive: -1, orientationOpen: true, homeMajor: null };
 
@@ -53,8 +54,10 @@ function syncButtons() {
   byId('question').readOnly = state.busy;
   byId('stage').disabled = state.busy;
   byId('stage-trigger').disabled = state.busy;
+  byId('stage-select').disabled = state.busy;
   byId('major-input').disabled = state.busy || !byId('stage').value;
   byId('major-toggle').disabled = byId('major-input').disabled;
+  byId('major-select').disabled = byId('major-input').disabled || !state.catalog.length;
   byId('start-button').disabled = state.busy || !state.catalog.length;
   for (const id of ['home-major-cs', 'home-major-business','home-major-graphic','home-major-arch'])
     byId(id).disabled = state.busy || !state.catalog.length;
@@ -69,16 +72,19 @@ function syncButtons() {
   if (state.busy) closeStageOptions();
   if (byId('major-input').disabled) closeMajorOptions();
 }
+function fieldControl(id) {
+  if (id === 'stage') return byId(nativeHomeChoiceMedia.matches ? 'stage-select' : 'stage-trigger');
+  if (id === 'major-input' && nativeHomeChoiceMedia.matches) return byId('major-select');
+  return byId(id);
+}
 function clearFieldError(id) {
-  const field = byId(id);
-  const control = byId(id === 'stage' ? 'stage-trigger' : id);
-  field.setCustomValidity('');
-  control.removeAttribute('aria-invalid');
+  byId(id).setCustomValidity('');
+  fieldControl(id).removeAttribute('aria-invalid');
   text(`${id}-error`, '');
   show(`${id}-error`, false);
 }
 function fieldError(id, message) {
-  const control = byId(id === 'stage' ? 'stage-trigger' : id);
+  const control = fieldControl(id);
   byId(id).setCustomValidity(message);
   text(`${id}-error`, message);
   show(`${id}-error`, true);
@@ -91,7 +97,9 @@ function fieldError(id, message) {
 function validateField(id) {
   const messages = {
     stage: 'اختر مرحلتك الدراسية عشان نجهّز لك البداية المناسبة.',
-    'major-input': 'حدد التخصص من القائمة، أو اكتب اسمه عشان نبدأ.',
+    'major-input': nativeHomeChoiceMedia.matches
+      ? 'اختر تخصصًا من القائمة للمتابعة.'
+      : 'حدد التخصص من القائمة، أو اكتب اسمه عشان نبدأ.',
     submission: 'اكتب إجابتك على المهمة أولًا، ثم أرسلها للمراجعة.',
     question: 'اكتب سؤالًا عن الخطوة التي تحتاج مساعدة فيها.'
   };
@@ -109,6 +117,7 @@ function syncStageChoice() {
   text('stage-label', selected?.value === 'university' ? 'جامعي أو خريج جامعة'
     : selected ? 'ثانوي أو خريج ثانوي' : 'اختر مرحلتك');
   byId('stage-trigger').setAttribute('data-placeholder', String(!selected));
+  byId('stage-select').value = selected?.value ?? '';
 }
 function positionChoiceMenu(containerId, menuId) {
   const rect = byId(containerId).getBoundingClientRect();
@@ -149,7 +158,7 @@ function chooseStage(value) {
   if (changed) applyStageChange();
   else clearFieldError('stage');
   closeStageOptions();
-  byId('stage-trigger').focus();
+  if (!nativeHomeChoiceMedia.matches) byId('stage-trigger').focus();
 }
 function openStageOptions() {
   if (byId('stage-trigger').disabled) return;
@@ -178,12 +187,33 @@ function openStageOptions() {
   activateStage(selected < 0 ? 0 : selected);
 }
 
+function updateHomeChoiceControls() {
+  const native = nativeHomeChoiceMedia.matches;
+  closeStageOptions();
+  closeMajorOptions();
+  show('stage-combobox', !native);
+  show('stage-select', native);
+  byId('stage-heading').htmlFor = fieldControl('stage').id;
+  show('major-combobox', !native);
+  show('major-select', native);
+  byId('major-label').htmlFor = native ? 'major-select' : 'major-input';
+  for (const id of ['stage', 'major-input']) clearFieldError(id);
+  byId(native ? 'stage-trigger' : 'stage-select').removeAttribute('aria-invalid');
+  byId(native ? 'major-input' : 'major-select').removeAttribute('aria-invalid');
+  syncStageChoice();
+  syncNativeMajor();
+}
+function syncNativeMajor() {
+  byId('major-select').value = matchingMajor(byId('major-input').value)?.slug ?? '';
+}
 function updateMajorField(preferred = '') {
   const stage = byId('stage').value;
   syncStageChoice();
   text('major-label', stage === 'university' ? 'تخصصك الجامعي' : 'التخصص');
   byId('major-input').placeholder = stage === 'graduate' ? 'حدد التخصص' : stage === 'university' ? 'حدد تخصصك' : 'اختر مرحلتك أولاً';
   byId('major-input').value = preferred;
+  byId('major-select').options[0].textContent = stage ? 'اختر التخصص' : 'اختر مرحلتك أولاً';
+  syncNativeMajor();
   clearFieldError('major-input');
   closeMajorOptions();
   syncButtons();
@@ -256,6 +286,7 @@ function activateMajor(index) {
 function chooseMajor(major) {
   state.homeMajor = null;
   byId('major-input').value = major;
+  syncNativeMajor();
   clearFieldError('major-input');
   closeMajorOptions();
 }
@@ -308,7 +339,7 @@ function exploreHomeMajor(slug) {
   if (!byId('stage').value) {
     // Remember the card only until the user chooses their education stage.
     state.homeMajor = major.name;
-    byId('stage-trigger').focus();
+    fieldControl('stage').focus();
   } else {
     updateMajorField(major.name);
     chooseMajor(major.name);
@@ -652,13 +683,13 @@ byId('home-major-business').addEventListener('click', () => exploreHomeMajor('bu
 byId('resume-button').addEventListener('click', () => navigateTo('#my-experience'));
 byId('finish-experience').addEventListener('click', () => {
   navigateTo('#start-section');
-  byId('stage-trigger').focus({ preventScroll: true });
+  fieldControl('stage').focus({ preventScroll: true });
 });
 byId('repair-session-button').addEventListener('click', async () => {
   if (state.busy) return;
   const session = state.snapshot?.session;
   const major = matchingMajor(session?.majorSlug || session?.major || '');
-  if (!major) { view('home'); byId('stage-trigger').focus(); return; }
+  if (!major) { view('home'); fieldControl('stage').focus(); return; }
   notice(); busy(true, 'نبدأ تجربة جديدة تطابق تخصصك…');
   try {
     render(await api('/api/session', { stage: session.stage === 'university' ? 'university' : 'graduate', majorSlug: major.slug }));
@@ -701,6 +732,15 @@ function repositionChoiceMenus() {
 }
 window.addEventListener('resize', repositionChoiceMenus);
 window.visualViewport?.addEventListener('resize', repositionChoiceMenus);
+byId('stage-select').append(...educationStages.map(stage => new Option(stage.label, stage.value)));
+byId('stage-select').addEventListener('change', event => chooseStage(event.target.value));
+updateHomeChoiceControls();
+if (nativeHomeChoiceMedia.addEventListener) nativeHomeChoiceMedia.addEventListener('change', updateHomeChoiceControls);
+else nativeHomeChoiceMedia.addListener(updateHomeChoiceControls);
+byId('major-select').addEventListener('change', event => {
+  const major = state.catalog.find(item => item.slug === event.target.value);
+  chooseMajor(major?.name ?? '');
+});
 byId('major-input').addEventListener('focus', () => openMajorOptions());
 byId('major-input').addEventListener('click', () => openMajorOptions());
 byId('major-input').addEventListener('input', () => {
@@ -908,6 +948,7 @@ async function boot() {
   try {
     state.catalog = await api('/api/catalog');
     if (!Array.isArray(state.catalog) || !state.catalog.length) throw new Error('الخادم لم يُرجع قائمة التخصصات. تحقق من مخرجات تشغيل المشروع.');
+    byId('major-select').append(...state.catalog.map(major => new Option(major.name, major.slug)));
     updateMajorField();
     render(await api('/api/session'), false);
   } catch (error) {
