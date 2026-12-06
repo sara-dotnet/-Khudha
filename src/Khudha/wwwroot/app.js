@@ -214,7 +214,8 @@ function openMajorOptions(filterByInput = false) {
   state.majorActive = -1;
   input.removeAttribute('aria-activedescendant');
   const nodes = state.majorOptions.map((major, index) => {
-    const option = document.createElement('div');
+    const option = document.createElement('button');
+    option.type = 'button';
     option.id = `major-option-${index}`;
     option.className = 'major-option choice-option';
     option.setAttribute('role', 'option');
@@ -222,7 +223,10 @@ function openMajorOptions(filterByInput = false) {
     option.setAttribute('aria-selected', String(chosen));
     option.setAttribute('data-chosen', String(chosen));
     option.textContent = major.name;
-    option.addEventListener('click', () => chooseMajor(major.name));
+    option.addEventListener('click', () => {
+      chooseMajor(major.name);
+      byId('major-toggle').focus({ preventScroll: true });
+    });
     return option;
   });
   if (!nodes.length) {
@@ -253,7 +257,6 @@ function chooseMajor(major) {
   state.homeMajor = null;
   byId('major-input').value = major;
   clearFieldError('major-input');
-  byId('major-input').focus();
   closeMajorOptions();
 }
 async function api(path, body) {
@@ -724,11 +727,20 @@ byId('major-input').addEventListener('keydown', event => {
 });
 byId('major-toggle').addEventListener('click', () => {
   if (!byId('major-options').hidden) closeMajorOptions();
-  else { byId('major-input').focus(); openMajorOptions(); }
+  else {
+    byId('major-input').blur();
+    openMajorOptions();
+  }
 });
-byId('major-options').addEventListener('pointerdown', event => event.preventDefault());
+byId('major-options').addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  closeMajorOptions();
+  byId('major-toggle').focus({ preventScroll: true });
+});
 byId('major-combobox').addEventListener('focusout', event => {
-  if (!byId('major-combobox').contains(event.relatedTarget)) closeMajorOptions();
+  // A touch may blur the search field before the option's click is dispatched.
+  if (event.relatedTarget && !byId('major-combobox').contains(event.relatedTarget)) closeMajorOptions();
 });
 document.addEventListener('pointerdown', event => {
   if (!byId('stage-combobox').contains(event.target)) closeStageOptions();
